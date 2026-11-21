@@ -296,6 +296,20 @@
         <div class="secao-num">1</div>
         <div><h2>Aprendizes</h2><p>Os dados de cada criança ou jovem que será acompanhado.</p></div>
       </div>
+      <div class="cartao">
+        <div class="campo" data-campo="qtdAprendizes">
+          <span class="rotulo">Quantos filhos vocês vão cadastrar?<span class="obrig">*</span></span>
+          <p class="ajuda">Todos os que são ou vão ser acompanhados pela Índigo Rei, neste mesmo cadastro.</p>
+          <div class="opcoes">
+            <label class="op"><input type="radio" name="qtdAprendizes" value="1"><span>1</span></label>
+            <label class="op"><input type="radio" name="qtdAprendizes" value="2"><span>2</span></label>
+            <label class="op"><input type="radio" name="qtdAprendizes" value="3"><span>3</span></label>
+            <label class="op"><input type="radio" name="qtdAprendizes" value="4"><span>4</span></label>
+          </div>
+          <div class="erro-msg"></div>
+        </div>
+        <p class="ajuda" id="qtdAviso" role="status" hidden>O aprendiz já preenchido continua aqui. Para tirar, toque em Remover no cartão dele.</p>
+      </div>
       <div id="aprendizes"></div>
       <button type="button" class="adicionar" id="adicionar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
@@ -693,7 +707,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
   var UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
   var ICONE_ERRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
   var inicio = Date.now();
-  var VERSAO_PAGINA = '4';
+  var VERSAO_PAGINA = '5';
   var emEnvio = false;
   var preparando = 0; // anexos ainda sendo preparados
   var emailsMostrados = {}, emailsAvisados = {}; // e-mails com possível erro de digitação: aviso já mostrado / mantido pela família
@@ -882,10 +896,16 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
     for (var a = atual; a >= atual - 25; a--) { var op = document.createElement('option'); op.value = op.textContent = a; ano.appendChild(op); }
   }
   function cards() { return qa(lista, '.aprendiz'); }
+  // Os cartões só aparecem depois de a família dizer quantos filhos vai cadastrar (21/11/2026: muitos pais mandavam um
+  // cadastro por filho, ou só o de um deles).
+  function qtdRespondida() { return !!marcado(form, 'qtdAprendizes'); }
   function renumerar() {
     var cs = cards();
+    if (qtdRespondida()) qa(form, 'input[name="qtdAprendizes"]').forEach(function (r) { r.checked = +r.value === cs.length; });
+    lista.hidden = !qtdRespondida();
+    el('qtdAviso').hidden = true;
     cs.forEach(function (c, i) {
-      q(c, '.num').textContent = i + 1;
+      q(c, '.num').textContent = cs.length > 1 ? (i + 1) + ' de ' + cs.length : i + 1;
       q(c, '[data-acao="remover"]').hidden = cs.length === 1;
       // nomes únicos para os grupos de rádio de cada cartão
       qa(c, 'input[type=radio][data-k]').forEach(function (r) { r.name = 'a' + i + '_' + r.getAttribute('data-k'); });
@@ -895,7 +915,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
         if (alvo) l.htmlFor = alvo.id;
       });
     });
-    el('adicionar').hidden = cs.length >= MAX_APRENDIZES;
+    el('adicionar').hidden = cs.length >= MAX_APRENDIZES || !qtdRespondida();
   }
   function novoAprendiz(focar) {
     var frag = tpl.content.cloneNode(true);
@@ -921,6 +941,24 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
     return card;
   }
   el('adicionar').addEventListener('click', function () { if (cards().length < MAX_APRENDIZES) { novoAprendiz(true); validar(); salvar(); } });
+  function cartaoVazio(c) {
+    return !anexos.get(c).length && !qa(c, 'input, select, textarea').some(function (x) {
+      if (x.type === 'file') return false;
+      if (x.type === 'radio' || x.type === 'checkbox') return x.checked;
+      return String(x.value || '').trim() !== '';
+    });
+  }
+  // Menos filhos tira os últimos cartões, só os vazios: o preenchido sai pelo Remover do próprio cartão.
+  qa(form, 'input[name="qtdAprendizes"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var n = +r.value, ficou = false;
+      while (cards().length < n) novoAprendiz(false);
+      var cs = cards();
+      for (var i = cs.length - 1; i >= n; i--) { if (cartaoVazio(cs[i])) cs[i].remove(); else ficou = true; }
+      renumerar();
+      el('qtdAviso').hidden = !ficou;
+    });
+  });
 
   /* ---------- anexos ---------- */
   function totalAnexos() {
@@ -1108,6 +1146,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
         if (tentouEnviar) mostrarErro(campo, r[1] ? '' : r[2]);
       });
     }
+    aplicar(form, [['qtdAprendizes', qtdRespondida(), 'Escolha quantos filhos vão ser cadastrados.']]);
     cards().forEach(function (c) { aplicar(c, regrasAprendiz(c)); });
     aplicar(form, regrasFamilia());
     el('barra').style.width = Math.round(ok / Math.max(total, 1) * 100) + '%';
@@ -1339,6 +1378,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
 
   /* ---------- início ---------- */
   restaurar();
+  renumerar();
   nomearGrupos(form);
   atualizarFamilia();
   validar();
