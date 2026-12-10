@@ -21,3 +21,7 @@ Este repositório tem só o código. **Nenhum dado de família fica aqui.**
 ## Regras de texto
 
 Sem travessões, sem a palavra "cobrança", sem citar outros alunos ou famílias.
+
+## Links de divulgação
+
+Todo link de inscrição que vai para famílias (WhatsApp, links da bio, site e posts) é `cadastro.indigorei.com.br/<nome>/`, nunca o endereço do app. Cada pasta aqui (`clube/`, `contos-e-contas/`) tem o cartão do link no WhatsApp e leva à página do app, passando a origem (`?canal=instagram`). Programa novo ganha uma pasta igual.
