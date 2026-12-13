@@ -412,19 +412,30 @@ function validarAprendizes_(lista) {
     if (a.diagnostico === 'Não') a.diagnosticoQual = '';
     if (a.historico === 'Não') a.historicoDetalhe = '';
 
-    const arqs = Array.isArray(x.arquivos) ? x.arquivos : [];
-    if (arqs.length > CONFIG.MAX_ARQUIVOS_POR_APRENDIZ) falta.push('no máximo ' + CONFIG.MAX_ARQUIVOS_POR_APRENDIZ + ' arquivos');
-    arqs.slice(0, CONFIG.MAX_ARQUIVOS_POR_APRENDIZ).forEach(function (arq) {
-      if (!arq || CONFIG.TIPOS_ARQUIVO.indexOf(arq.tipo) < 0 || !arq.base64) { falta.push('arquivo em PDF, JPG ou PNG'); return; }
-      const bytes = Utilities.base64Decode(String(arq.base64));
-      if (bytes.length > CONFIG.MAX_MB_POR_ARQUIVO * 1048576) { falta.push('arquivo de até ' + CONFIG.MAX_MB_POR_ARQUIVO + ' MB'); return; }
-      totalBytes += bytes.length;
-      a.arquivos.push({ nome: txt_(arq.nome, 100), tipo: arq.tipo, bytes: bytes });
-    });
+    const lidos = lerArquivos_(x.arquivos, falta);
+    a.arquivos = lidos.arquivos;
+    totalBytes += lidos.bytes;
     if (totalBytes > CONFIG.MAX_MB_TOTAL * 1048576) falta.push('anexos de até ' + CONFIG.MAX_MB_TOTAL + ' MB somados');
     if (falta.length) throw new Error('Confira no ' + n + ': ' + falta.join(', ') + '.');
     return a;
   });
+}
+
+// Anexos de uma criança (PDF, JPG ou PNG em base64), com os limites do cadastro. Os problemas vão para falta; o
+// cadastro e os programas de férias (Clube.gs) usam o mesmo leitor.
+function lerArquivos_(lista, falta) {
+  const arqs = Array.isArray(lista) ? lista : [];
+  const arquivos = [];
+  let bytesTotal = 0;
+  if (arqs.length > CONFIG.MAX_ARQUIVOS_POR_APRENDIZ) falta.push('no máximo ' + CONFIG.MAX_ARQUIVOS_POR_APRENDIZ + ' arquivos');
+  arqs.slice(0, CONFIG.MAX_ARQUIVOS_POR_APRENDIZ).forEach(function (arq) {
+    if (!arq || CONFIG.TIPOS_ARQUIVO.indexOf(arq.tipo) < 0 || !arq.base64) { falta.push('arquivo em PDF, JPG ou PNG'); return; }
+    const bytes = Utilities.base64Decode(String(arq.base64));
+    if (bytes.length > CONFIG.MAX_MB_POR_ARQUIVO * 1048576) { falta.push('arquivo de até ' + CONFIG.MAX_MB_POR_ARQUIVO + ' MB'); return; }
+    bytesTotal += bytes.length;
+    arquivos.push({ nome: txt_(arq.nome, 100), tipo: arq.tipo, bytes: bytes });
+  });
+  return { arquivos: arquivos, bytes: bytesTotal };
 }
 
 // Formata a linha como texto ANTES de gravar (appendRow apaga a formatação e

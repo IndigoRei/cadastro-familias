@@ -39,12 +39,22 @@ const props = { PASTA_ID: 'p', PASTA_RESTRITA_ID: 'r', SISTEMA_URL: 'https://exe
 const chamadas = [];
 let respostaDoSistema = 'true';
 const planilhas = {};
+const pastas = [];
 let emails = 0;
 const cache = {};
 const contexto = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   DriveApp: {
-    getFolderById: () => ({ isTrashed: () => false }),
+    getFolderById: () => ({
+      isTrashed: () => false,
+      createFolder: (nome) => {
+        const sub = { nome, arquivos: [], lixeira: false, getId: () => nome, getUrl: () => 'pasta:' + nome,
+          createFile: (blob) => { sub.arquivos.push(blob); return { getUrl: () => 'arquivo:' + blob.nome }; },
+          setTrashed: (v) => { sub.lixeira = v; } };
+        pastas.push(sub);
+        return sub;
+      },
+    }),
     getFileById: (id) => ({ isTrashed: () => false, moveTo: () => {} }),
   },
   SpreadsheetApp: {
@@ -60,7 +70,8 @@ const contexto = {
       return f.replace('yyyy', p.year).replace('yy', p.year.slice(2)).replace('MM', p.month).replace('dd', p.day)
         .replace('HH', p.hour).replace('mm', p.minute).replace('ss', p.second);
     },
-    newBlob: (s) => ({ getBytes: () => [...Buffer.from(s, 'utf8')].map((b) => (b > 127 ? b - 256 : b)) }),
+    newBlob: (s, tipo, nome) => ({ tipo, nome, getBytes: () => [...Buffer.from(s, 'utf8')].map((b) => (b > 127 ? b - 256 : b)) }),
+    base64Decode: (b) => [...Buffer.from(b, 'base64')],
   },
   MailApp: { sendEmail: () => { emails++; } },
   UrlFetchApp: {
@@ -96,7 +107,8 @@ assert.strictEqual(chamadas.length, 1);
 assert.strictEqual(chamadas[0].url, 'https://exemplo.supabase.co/rest/v1/rpc/clube_referencia_recente');
 assert.deepStrictEqual(chamadas[0].corpo, { p_referencia: 'C261105-1012-K7Q', p_nomes: ['Ana Teste Clube'] });
 assert.strictEqual(linhas().length, 2); // título e a Ana
-assert.deepStrictEqual(Array.from(linhas()[1].slice(1)), ['C261105-1012-K7Q', 'Ana Teste Clube', '10/03/2018', 'amendoim']);
+assert.deepStrictEqual(Array.from(linhas()[1].slice(1)), ['C261105-1012-K7Q', 'Ana Teste Clube', '10/03/2018', 'amendoim', '', '', '', '']);
+assert.strictEqual(linhas()[0][8], 'Pasta dos laudos'); // os títulos novos entram na planilha que já existia
 
 // Reenvio igual não entra em dobro.
 run('clubeAlergias_(dados)');
@@ -118,6 +130,52 @@ contexto.dados = { tipo: 'clube_alergias', referencia: 'qualquer', criancas: [{ 
 assert.throws(() => run('clubeAlergias_(dados)'), /Referência/);
 contexto.dados = { tipo: 'clube_alergias', referencia: 'C261105-1014-BBB', criancas: Array.from({ length: 9 }, () => ({ nome: 'X Y', alergias: 'z' })) };
 assert.throws(() => run('clubeAlergias_(dados)'), /Envio inválido/);
+
+// Programa de férias: diagnóstico e laudo, com as opções e os limites do cadastro das famílias.
+respostaDoSistema = 'true';
+const pdf = Buffer.from('%PDF-1.4 teste').toString('base64');
+contexto.dados = { tipo: 'clube_alergias', referencia: 'C261213-0910-LAU', criancas: [
+  { nome: 'Eva Teste Programa', nascimento: '02/02/2020', alergias: '', diagnostico: 'Em investigação', diagnosticoQual: 'TDAH',
+    arquivos: [{ nome: 'laudo/eva.pdf', tipo: 'application/pdf', base64: pdf }] },
+  { nome: 'Fabio Teste Programa', nascimento: '03/03/2021', alergias: '', diagnostico: 'Não', diagnosticoQual: 'ignorado' },
+  { nome: 'Gil Teste Programa', nascimento: '04/04/2021', alergias: '', diagnostico: 'Talvez' },
+] };
+const antes = linhas().length;
+run('clubeAlergias_(dados)');
+assert.deepStrictEqual(chamadas.at(-1).corpo.p_nomes, ['Eva Teste Programa', 'Fabio Teste Programa']); // a resposta fora das opções não conta
+assert.strictEqual(linhas().length, antes + 2);
+assert.deepStrictEqual(Array.from(linhas()[antes].slice(2)),
+  ['Eva Teste Programa', '02/02/2020', '', 'Em investigação', 'TDAH', 'arquivo:laudo eva.pdf', 'pasta:Eva Teste Programa (C261213-0910-LAU)']);
+assert.deepStrictEqual(Array.from(linhas()[antes + 1].slice(2)), ['Fabio Teste Programa', '03/03/2021', '', 'Não', '', '', '']);
+assert.strictEqual(pastas.length, 1);
+assert.strictEqual(pastas[0].arquivos[0].tipo, 'application/pdf');
+// Reenvio: nem a linha nem o laudo entram em dobro.
+run('clubeAlergias_(dados)');
+assert.strictEqual(linhas().length, antes + 2);
+assert.strictEqual(pastas.length, 1);
+// Anexo fora do tipo: recusa antes de gravar.
+contexto.dados = { tipo: 'clube_alergias', referencia: 'C261213-0911-LAU', criancas: [
+  { nome: 'Hugo Teste Programa', diagnostico: 'Sim', diagnosticoQual: 'TEA', arquivos: [{ nome: 'x.doc', tipo: 'application/msword', base64: pdf }] },
+] };
+assert.throws(() => run('clubeAlergias_(dados)'), /Confira os anexos: arquivo em PDF, JPG ou PNG/);
+assert.strictEqual(pastas.length, 1);
+// Falha ao gravar: o laudo criado vai para a lixeira.
+contexto.dados = { tipo: 'clube_alergias', referencia: 'C261213-0912-LAU', criancas: [
+  { nome: 'Iara Teste Programa', diagnostico: 'Sim', diagnosticoQual: 'dislexia', arquivos: [{ nome: 'i.pdf', tipo: 'application/pdf', base64: pdf }] },
+] };
+const gravarDeVerdade = contexto.gravar_;
+contexto.gravar_ = () => { throw new Error('planilha fora do ar'); };
+assert.throws(() => run('clubeAlergias_(dados)'), /planilha fora do ar/);
+contexto.gravar_ = gravarDeVerdade;
+assert.strictEqual(pastas.at(-1).lixeira, true);
+
+// Cadastro das famílias: o mesmo leitor de anexos (lerArquivos_), sem mudar o que ele aceita.
+const aprendiz = { nome: 'Jo Teste Cadastro', nascimento: '05/05/2018', naturalidade: 'Brasília', escola: 'Escola Teste', serie: '2º ano',
+  objetivos: 'ler melhor', preocupacao: 'Não', diagnostico: 'Não', historico: 'Não', arquivos: [{ nome: 'a.pdf', tipo: 'application/pdf', base64: pdf }] };
+contexto.lista = [aprendiz];
+assert.strictEqual(run('validarAprendizes_(lista)')[0].arquivos.length, 1);
+contexto.lista = [Object.assign({}, aprendiz, { arquivos: [{ nome: 'a.doc', tipo: 'application/msword', base64: pdf }] })];
+assert.throws(() => run('validarAprendizes_(lista)'), /arquivo em PDF, JPG ou PNG/);
 
 // Nenhum e-mail com dado de saúde.
 assert.strictEqual(emails, 0);

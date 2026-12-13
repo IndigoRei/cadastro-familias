@@ -27,7 +27,12 @@ const COL_CLUBE_ALERGIAS = [
   ['envio', 'Código da inscrição'],
   ['crianca', 'Criança: nome completo'],
   ['nascimento', 'Nascimento'],
-  ['alergias', 'Alergias e restrições alimentares']
+  ['alergias', 'Alergias e restrições alimentares'],
+  // Programas de férias (Contos e Contas, 13/12/2026): as perguntas de saúde do cadastro das famílias.
+  ['diagnostico', 'Diagnóstico'],
+  ['diagnosticoQual', 'Diagnóstico: qual'],
+  ['laudos', 'Laudos anexados'],
+  ['pastaLaudos', 'Pasta dos laudos']
 ];
 
 
@@ -76,15 +81,29 @@ function clubeInscrever_() {
 /* Alergias                                                            */
 /* ------------------------------------------------------------------ */
 
-// POST { tipo: 'clube_alergias', referencia, criancas: [{ nome, nascimento, alergias }] }
+// POST { tipo: 'clube_alergias', referencia, criancas: [{ nome, nascimento, alergias, diagnostico?, diagnosticoQual?,
+// arquivos? }] }. O Clube manda só alergias; os programas de férias mandam também o diagnóstico (as opções do cadastro)
+// e os laudos, que vão para uma subpasta por criança na pasta restrita, como os do cadastro.
 function clubeAlergias_(d) {
   const referencia = String((d && d.referencia) || '');
   if (!/^C\d{6}-\d{4}-[A-Z0-9]{3}$/.test(referencia)) throw new Error('Referência da inscrição inválida.');
   const lista = Array.isArray(d.criancas) ? d.criancas : [];
   if (!lista.length || lista.length > CLUBE.MAX_CRIANCAS) throw new Error('Envio inválido.');
+  const falta = [];
+  let totalBytes = 0;
   const criancas = lista.map(function (c) {
-    return { nome: txt_(c && c.nome, 150), nascimento: txt_(c && c.nascimento, 10), alergias: txt_(c && c.alergias, 500) };
-  }).filter(function (c) { return c.nome && c.alergias; });
+    const x = c || {};
+    const diagnostico = OPCOES.diagnostico.indexOf(txt_(x.diagnostico, 20)) >= 0 ? txt_(x.diagnostico, 20) : '';
+    const lidos = lerArquivos_(x.arquivos, falta);
+    totalBytes += lidos.bytes;
+    return {
+      nome: txt_(x.nome, 150), nascimento: txt_(x.nascimento, 10), alergias: txt_(x.alergias, 500),
+      diagnostico: diagnostico, diagnosticoQual: diagnostico && diagnostico !== 'Não' ? txt_(x.diagnosticoQual, 500) : '',
+      arquivos: lidos.arquivos
+    };
+  }).filter(function (c) { return c.nome && (c.alergias || c.diagnostico || c.arquivos.length); });
+  if (totalBytes > CONFIG.MAX_MB_TOTAL * 1048576) falta.push('anexos de até ' + CONFIG.MAX_MB_TOTAL + ' MB somados');
+  if (falta.length) throw new Error('Confira os anexos: ' + falta.join(', ') + '.');
   if (!criancas.length) return { ok: true };
   // O limite conta depois de conferir o formato (envio malformado não gasta a cota das famílias) e antes de perguntar
   // ao sistema (revisão de 29/10/2026).
@@ -95,13 +114,18 @@ function clubeAlergias_(d) {
     throw new Error('Não encontramos a inscrição. Mande as alergias pelo WhatsApp da Índigo.');
   }
 
-  const planilha = planilha_(PropertiesService.getScriptProperties().getProperty('CLUBE_ALERGIAS_ID'));
+  const props = PropertiesService.getScriptProperties();
+  const planilha = planilha_(props.getProperty('CLUBE_ALERGIAS_ID'));
   if (!planilha) throw new Error('A planilha das alergias não está pronta. Mande pelo WhatsApp da Índigo.');
+  const comLaudo = criancas.some(function (c) { return c.arquivos.length; });
+  const restrita = comLaudo ? pasta_(props.getProperty('PASTA_RESTRITA_ID')) : null;
+  if (comLaudo && !restrita) throw new Error('A pasta dos laudos não está pronta. Mande pelo WhatsApp da Índigo.');
   const aba = planilha.getSheetByName('Alergias');
+  const criadas = [];
   const trava = LockService.getScriptLock();
   trava.waitLock(30000);
   try {
-    // Reenvio da mesma inscrição (a página tenta duas vezes): a mesma criança não entra em dobro.
+    // Reenvio da mesma inscrição (a página tenta duas vezes): a mesma criança não entra em dobro, nem os laudos dela.
     const ja = aba.getLastRow() >= 2
       ? aba.getRange(2, 1, aba.getLastRow() - 1, COL_CLUBE_ALERGIAS.length).getDisplayValues()
           .map(function (r) { return r[1] + '|' + r[2]; })
@@ -109,10 +133,36 @@ function clubeAlergias_(d) {
     const agora = new Date();
     const novas = criancas.filter(function (c) { return ja.indexOf(referencia + '|' + c.nome) < 0; });
     if (novas.length) {
+      novas.forEach(function (c) {
+        c.laudos = '';
+        c.pastaLaudos = '';
+        if (!c.arquivos.length) return;
+        const sub = restrita.createFolder(nomeArquivo_(c.nome) + ' (' + referencia + ')');
+        criadas.push(sub);
+        c.pastaLaudos = sub.getUrl();
+        c.laudos = c.arquivos.map(function (arq, i) {
+          return sub.createFile(Utilities.newBlob(arq.bytes, arq.tipo, nomeArquivo_(arq.nome) || ('laudo-' + (i + 1)))).getUrl();
+        }).join('\n');
+      });
+      // A planilha nasceu com as 5 primeiras colunas: os títulos das novas entram aqui, sem mexer nas linhas.
+      aba.getRange(1, 1, 1, COL_CLUBE_ALERGIAS.length)
+        .setValues([COL_CLUBE_ALERGIAS.map(function (c) { return c[1]; })]).setFontWeight('bold');
       gravar_(aba, COL_CLUBE_ALERGIAS, novas.map(function (c) {
-        return { dataHora: agora, envio: referencia, crianca: c.nome, nascimento: c.nascimento, alergias: c.alergias };
+        return {
+          dataHora: agora, envio: referencia, crianca: c.nome, nascimento: c.nascimento, alergias: c.alergias,
+          diagnostico: c.diagnostico, diagnosticoQual: c.diagnosticoQual, laudos: c.laudos, pastaLaudos: c.pastaLaudos
+        };
       }));
     }
+  } catch (err) {
+    // Nenhum laudo fica guardado sem a linha da planilha que aponta para ele.
+    criadas.forEach(function (sub) {
+      try { sub.setTrashed(true); } catch (e) {
+        registrarDiagnostico_({ evento: 'laudo do programa não foi para a lixeira', tipo: 'servidor',
+          detalhe: 'Remover à mão a pasta ' + sub.getId() + ' da pasta restrita.' });
+      }
+    });
+    throw err;
   } finally {
     trava.releaseLock();
   }
