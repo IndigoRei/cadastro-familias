@@ -8,7 +8,9 @@
  *
  * A página manda as alergias com a referência da inscrição. Antes de gravar, este servidor confere no sistema que a
  * inscrição existe, é recente (2 horas) e tem estas crianças (função clube_referencia_recente, com a chave pública do
- * sistema já usada no cadastro). Nenhum outro dado vem para cá, e nada daqui vai para o sistema ou para e-mail.
+ * sistema já usada no cadastro). Nenhum outro dado vem para cá, e nada daqui vai para o sistema ou para e-mail. A
+ * ficha de saúde para imprimir (14/12/2026) volta só para a tela do administrador, por um bilhete de uso único do
+ * sistema, e não é gravada lá.
  * A planilha antiga de inscrições fica como estava, só para consulta.
  *
  * Endereço antigo (cadastro.indigorei.com.br/clube): a página leva para o sistema; quem estiver com a página antiga
@@ -19,7 +21,8 @@ const CLUBE = {
   PLANILHA_ALERGIAS: 'Clube de Férias dezembro 2026 (alergias)',
   ENDERECO: 'https://sistema.indigorei.com.br/clube',
   ALERGIAS_POR_HORA: 60,
-  MAX_CRIANCAS: 8
+  MAX_CRIANCAS: 8,
+  FICHAS_POR_HORA: 30
 };
 
 const COL_CLUBE_ALERGIAS = [
@@ -188,5 +191,62 @@ function inscricaoNoSistema_(referencia, nomes) {
   } catch (err) {
     registrarDiagnostico_({ evento: 'falha ao conferir inscrição do Clube', tipo: 'sistema', detalhe: String(err && err.message || err) });
     return false;
+  }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Ficha de saúde para imprimir (14/12/2026)                           */
+/* ------------------------------------------------------------------ */
+
+// POST { tipo: 'clube_ficha', bilhete } da tela do Clube no sistema (só o administrador pede o bilhete). O sistema troca
+// o bilhete, uma vez e em até 5 minutos, pelas referências das inscrições da turma (clube_ficha_referencias); daqui
+// voltam só as linhas da planilha dessas inscrições, sem a pasta dos laudos (só quantos). Nada é gravado aqui nem lá.
+function clubeFicha_(d) {
+  const bilhete = String((d && d.bilhete) || '');
+  if (!/^[0-9a-f]{48}$/.test(bilhete)) throw new Error('Pedido inválido. Abra a ficha de novo pela tela do Clube.');
+  if (!dentroDoLimite_('clube-ficha', CLUBE.FICHAS_POR_HORA, 3600)) {
+    throw new Error('Muitas fichas pedidas agora. Tente de novo em alguns minutos.');
+  }
+  const referencias = referenciasDaFicha_(bilhete);
+  if (!referencias) throw new Error('O pedido venceu. Abra a ficha de novo pela tela do Clube.');
+  const props = PropertiesService.getScriptProperties();
+  const planilha = planilha_(props.getProperty('CLUBE_ALERGIAS_ID'));
+  if (!planilha) throw new Error('A planilha das alergias não está pronta.');
+  const aba = planilha.getSheetByName('Alergias');
+  const desta = {};
+  referencias.forEach(function (r) { desta[r] = true; });
+  const n = COL_CLUBE_ALERGIAS.length;
+  const valores = aba.getLastRow() >= 2 ? aba.getRange(2, 1, aba.getLastRow() - 1, n).getDisplayValues() : [];
+  const linhas = valores.filter(function (r) { return desta[r[1]]; }).map(function (r) {
+    return {
+      referencia: r[1], crianca: r[2], alergias: r[4] || '', diagnostico: r[5] || '', diagnosticoQual: r[6] || '',
+      laudos: r[7] ? String(r[7]).split('\n').filter(function (x) { return x.trim(); }).length : 0
+    };
+  });
+  return { ok: true, linhas: linhas };
+}
+
+// As referências da turma do bilhete, ou nulo (bilhete usado, vencido ou desconhecido, sistema fora do ar).
+function referenciasDaFicha_(bilhete) {
+  const props = PropertiesService.getScriptProperties();
+  const url = props.getProperty('SISTEMA_URL');
+  const publica = props.getProperty('SISTEMA_CHAVE_PUBLICA');
+  if (!url || !publica) return null;
+  try {
+    const resposta = UrlFetchApp.fetch(url.replace(/\/+$/, '') + '/rest/v1/rpc/clube_ficha_referencias', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { apikey: publica },
+      payload: JSON.stringify({ p_bilhete: bilhete }),
+      muteHttpExceptions: true
+    });
+    if (resposta.getResponseCode() >= 300) return null;
+    const lista = JSON.parse(resposta.getContentText());
+    if (!Array.isArray(lista)) return null;
+    return lista.map(function (x) { return String((x && x.referencia) || ''); }).filter(function (r) { return r; });
+  } catch (err) {
+    registrarDiagnostico_({ evento: 'falha ao pedir a ficha de saúde ao sistema', tipo: 'sistema', detalhe: String(err && err.message || err) });
+    return null;
   }
 }

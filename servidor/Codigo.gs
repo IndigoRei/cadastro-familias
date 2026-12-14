@@ -141,6 +141,7 @@ function doPost(e) {
     const dados = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (dados.tipo === 'clube') return json_(clubeInscrever_(dados)); // Clube de Férias: página antiga (Clube.gs)
     if (dados.tipo === 'clube_alergias') return json_(clubeAlergias_(dados)); // alergias do Clube, só na planilha restrita
+    if (dados.tipo === 'clube_ficha') return json_(clubeFicha_(dados)); // ficha de saúde para imprimir, só com o bilhete do sistema
     return json_(registrar_(dados));
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);

@@ -177,6 +177,23 @@ assert.strictEqual(run('validarAprendizes_(lista)')[0].arquivos.length, 1);
 contexto.lista = [Object.assign({}, aprendiz, { arquivos: [{ nome: 'a.doc', tipo: 'application/msword', base64: pdf }] })];
 assert.throws(() => run('validarAprendizes_(lista)'), /arquivo em PDF, JPG ou PNG/);
 
+// Ficha de saúde para imprimir: o bilhete vai ao sistema, que devolve as referências da turma; voltam só as linhas delas.
+respostaDoSistema = JSON.stringify([{ referencia: 'C261213-0910-LAU', criancas: ['Eva Teste Programa', 'Fabio Teste Programa'] }]);
+const bilhete = 'a'.repeat(48);
+contexto.dados = { tipo: 'clube_ficha', bilhete };
+const ficha = JSON.parse(JSON.stringify(run('clubeFicha_(dados)')));
+assert.strictEqual(chamadas.at(-1).url, 'https://exemplo.supabase.co/rest/v1/rpc/clube_ficha_referencias');
+assert.deepStrictEqual(chamadas.at(-1).corpo, { p_bilhete: bilhete });
+assert.deepStrictEqual(ficha, { ok: true, linhas: [
+  { referencia: 'C261213-0910-LAU', crianca: 'Eva Teste Programa', alergias: '', diagnostico: 'Em investigação', diagnosticoQual: 'TDAH', laudos: 1 },
+  { referencia: 'C261213-0910-LAU', crianca: 'Fabio Teste Programa', alergias: '', diagnostico: 'Não', diagnosticoQual: '', laudos: 0 },
+] });
+// Bilhete vencido ou usado (o sistema devolve nulo) e bilhete fora do formato: recusa, sem linha nenhuma.
+respostaDoSistema = 'null';
+assert.throws(() => run('clubeFicha_(dados)'), /O pedido venceu/);
+contexto.dados = { tipo: 'clube_ficha', bilhete: 'C261213-0910-LAU' };
+assert.throws(() => run('clubeFicha_(dados)'), /Pedido inválido/);
+
 // Nenhum e-mail com dado de saúde.
 assert.strictEqual(emails, 0);
 console.log('autoteste do Clube: ok');
