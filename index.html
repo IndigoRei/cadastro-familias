@@ -117,6 +117,9 @@
   .op input:focus-visible + span{box-shadow:0 0 0 4px var(--gold-soft)}
   .campo.tem-erro .op span{border-color:#E3A29C}
   .revela{margin-top:12px;padding-left:14px;border-left:3px solid var(--gold-soft)}
+  .cpf-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .cpf-linha input[type=text]{flex:1 1 180px;max-width:240px}
+  .cpf-linha input:disabled{opacity:.5;cursor:not-allowed}
 
   /* Anexos */
   .anexos-zona{display:flex;gap:14px;align-items:center;border:1.5px dashed #CFC6B3;border-radius:14px;padding:14px 16px;
@@ -604,6 +607,15 @@
         <input type="text" data-k="naturalidade" maxlength="80" placeholder="Cidade/UF. Ex.: Brasília/DF">
         <div class="erro-msg"></div>
       </div>
+      <div class="campo largo" data-campo="cpf">
+        <label class="rotulo">CPF do(a) aprendiz<span class="obrig">*</span></label>
+        <p class="ajuda">Usado na nota fiscal e nas declarações à Receita Federal.</p>
+        <div class="cpf-linha">
+          <input type="text" data-k="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" data-mascara="cpf" autocomplete="off" aria-label="CPF do(a) aprendiz">
+          <label class="op"><input type="checkbox" data-k="semCpf"><span>Ainda não tem CPF</span></label>
+        </div>
+        <div class="erro-msg"></div>
+      </div>
       <div class="campo" data-campo="escola">
         <label class="rotulo">Escola<span class="obrig">*</span></label>
         <input type="text" data-k="escola" maxlength="150">
@@ -707,7 +719,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
   var UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
   var ICONE_ERRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
   var inicio = Date.now();
-  var VERSAO_PAGINA = '5';
+  var VERSAO_PAGINA = '6';
   var emEnvio = false;
   var preparando = 0; // anexos ainda sendo preparados
   var emailsMostrados = {}, emailsAvisados = {}; // e-mails com possível erro de digitação: aviso já mostrado / mantido pela família
@@ -1084,6 +1096,23 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
     if (dt.getDate() !== +d || dt > new Date()) return 'invalida';
     return d + '/' + m + '/' + a;
   }
+  // CPF da criança (16/12/2026): obrigatório ou "Ainda não tem CPF"; nunca o de um responsável nem o de outro aprendiz.
+  function regraCpfAprendiz(c) {
+    if (q(c, '[data-k="semCpf"]').checked) return ['cpf', true, ''];
+    var cpf = digitos(valor(c, '[data-k="cpf"]'));
+    if (!cpf) return ['cpf', false, 'Informe o CPF ou marque que ainda não tem.'];
+    if (!cpfOk(cpf)) return ['cpf', false, cpf.length === 11 ? 'Este CPF não é válido. Confira os números.' : 'Informe os 11 números do CPF.'];
+    var dosResponsaveis = ['respCpf', 'finCpf', 'finCpfSegundo'].map(function (id) { return digitos(el(id).value); });
+    if (dosResponsaveis.indexOf(cpf) >= 0) return ['cpf', false, 'Este é o CPF de um responsável. Informe o CPF do(a) aprendiz.'];
+    var outros = cards().filter(function (x) { return x !== c; }).map(function (x) { return digitos(valor(x, '[data-k="cpf"]')); });
+    if (outros.indexOf(cpf) >= 0) return ['cpf', false, 'Este CPF já está em outro aprendiz. Confira.'];
+    return ['cpf', true, ''];
+  }
+  function atualizarCpf(c) {
+    var sem = q(c, '[data-k="semCpf"]').checked, campo = q(c, '[data-k="cpf"]');
+    campo.disabled = sem;
+    if (sem) campo.value = '';
+  }
   function regrasAprendiz(c) {
     var k = function (x) { return valor(c, '[data-k="' + x + '"]'); };
     var r = function (x) { return marcado(c, x, 'data-k'); };
@@ -1091,6 +1120,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
       ['nome', palavras(k('nome')) >= 2, 'Escreva nome e sobrenome.'],
       ['nascimento', dataAprendiz(c) && dataAprendiz(c) !== 'invalida', dataAprendiz(c) === 'invalida' ? 'Confira a data.' : 'Escolha dia, mês e ano.'],
       ['naturalidade', !!k('naturalidade'), 'Informe a cidade e o estado onde nasceu.'],
+      regraCpfAprendiz(c),
       ['escola', !!k('escola'), 'Informe a escola.'],
       ['serie', !!k('serie'), 'Escolha o ano ou a série.'],
       ['objetivos', k('objetivos').length >= 5, 'Conte o que vocês esperam do acompanhamento.'],
@@ -1155,14 +1185,14 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
 
   form.addEventListener('change', function (e) {
     var card = e.target.closest('.aprendiz');
-    if (card) atualizarRevelas(card);
+    if (card) { atualizarRevelas(card); atualizarCpf(card); }
     atualizarFamilia();
     validar(); salvar();
   });
   form.addEventListener('input', function () { validar(); salvar(); });
 
   /* ---------- rascunho (sem CPF, RG, saúde, anexos e autorizações; vale 3 dias) ---------- */
-  var NAO_SALVAR = ['respCpf', 'respRg', 'finCpf', 'finCpfSegundo', 'consentimento', 'declaracao', 'zz_deixe_vazio',
+  var NAO_SALVAR = ['respCpf', 'respRg', 'finCpf', 'finCpfSegundo', 'cpf', 'consentimento', 'declaracao', 'zz_deixe_vazio',
     'preocupacao', 'preocupacaoDetalhe', 'diagnostico', 'diagnosticoQual', 'historico', 'historicoDetalhe'];
   var VALIDADE_RASCUNHO_MS = 3 * 24 * 60 * 60 * 1000;
   function dadosCampos(raiz, attr, pularAprendizes) {
@@ -1210,7 +1240,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
     var qtd = r && Array.isArray(r.aprendizes) && r.aprendizes.length ? Math.min(r.aprendizes.length, MAX_APRENDIZES) : 1;
     for (var i = 0; i < qtd; i++) novoAprendiz(false);
     if (!r) return;
-    cards().forEach(function (c, i) { aplicarCampos(c, 'data-k', r.aprendizes[i] || {}); atualizarRevelas(c); });
+    cards().forEach(function (c, i) { aplicarCampos(c, 'data-k', r.aprendizes[i] || {}); atualizarRevelas(c); atualizarCpf(c); });
     var fam = r.familia || {};
     qa(form, 'input[name], select[name], textarea[name]').forEach(function (x) {
       var k = x.name;
@@ -1251,6 +1281,7 @@ var URL_SERVIDOR = 'https://script.google.com/macros/s/AKfycbxsQoJBGB8BY6us5MG-p
         return {
           nome: k('nome'), nascimento: dataAprendiz(c), naturalidade: k('naturalidade'), escola: k('escola'),
           serie: k('serie'), turno: r('turno'), objetivos: k('objetivos'),
+          cpf: q(c, '[data-k="semCpf"]').checked ? '' : k('cpf'), semCpf: q(c, '[data-k="semCpf"]').checked,
           preocupacao: r('preocupacao'), preocupacaoDetalhe: r('preocupacao') === 'Sim' ? k('preocupacaoDetalhe') : '',
           diagnostico: r('diagnostico'), diagnosticoQual: r('diagnostico') !== 'Não' ? k('diagnosticoQual') : '',
           historico: r('historico'), historicoDetalhe: r('historico') === 'Sim' ? k('historicoDetalhe') : '',

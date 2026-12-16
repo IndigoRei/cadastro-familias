@@ -93,7 +93,8 @@ const COL_APRENDIZES = [
   ['objetivos', 'Objetivos da família'],
   ['respNome', 'Responsável'],
   ['respTelefone', 'WhatsApp do responsável'],
-  ['finNome', 'Responsável financeiro']
+  ['finNome', 'Responsável financeiro'],
+  ['cpf', 'Aprendiz: CPF']
 ];
 
 const COL_SAUDE = [
@@ -235,7 +236,7 @@ function registrar_(d) {
   if (!planilha || !saude || !restrita) throw new Error('O cadastro ainda não está configurado. Avise a equipe da Índigo Rei.');
 
   const f = validarFamilia_(d);
-  const lista = validarAprendizes_(d.aprendizes);
+  const lista = validarAprendizes_(d.aprendizes, [f.respCpf, f.finCpf]);
 
   const agora = new Date();
   const envio = 'F' + Utilities.formatDate(agora, CONFIG.FUSO, 'yyMMdd-HHmmss') + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -265,11 +266,16 @@ function registrar_(d) {
     trava.waitLock(30000);
     try {
       gravar_(planilha.getSheetByName('Famílias'), COL_FAMILIAS, [linhaFamilia]);
-      gravar_(planilha.getSheetByName('Aprendizes'), COL_APRENDIZES, lista.map(function (a) {
+      const abaAprendizes = planilha.getSheetByName('Aprendizes');
+      // A aba nasceu sem a coluna do CPF (16/12/2026): os títulos novos entram aqui, sem mexer nas linhas.
+      abaAprendizes.getRange(1, 1, 1, COL_APRENDIZES.length)
+        .setValues([COL_APRENDIZES.map(function (c) { return c[1]; })]).setFontWeight('bold');
+      gravar_(abaAprendizes, COL_APRENDIZES, lista.map(function (a) {
         return {
           dataHora: agora, envio: envio, nome: a.nome, nascimento: a.nascimento, naturalidade: a.naturalidade,
           escola: a.escola, serie: a.serie, turno: a.turno, objetivos: a.objetivos,
-          respNome: f.respNome, respTelefone: f.respTelefone, finNome: f.finNome
+          respNome: f.respNome, respTelefone: f.respTelefone, finNome: f.finNome,
+          cpf: a.cpf ? formatarCpf_(a.cpf) : (a.semCpf ? 'Ainda não tem' : '')
         };
       }));
       // A aba Saúde é a última: se ela foi gravada, o envio inteiro foi gravado.
@@ -373,7 +379,9 @@ function validarFamilia_(d) {
   return f;
 }
 
-function validarAprendizes_(lista) {
+// cpfsDaFamilia: os do responsável e do financeiro; o CPF da criança não pode ser um deles (16/12/2026).
+function validarAprendizes_(lista, cpfsDaFamilia) {
+  const daFamilia = (cpfsDaFamilia || []).map(soDigitos_).filter(Boolean);
   if (!Array.isArray(lista) || !lista.length) throw new Error('Informe ao menos um aprendiz.');
   if (lista.length > CONFIG.MAX_APRENDIZES) throw new Error('No máximo ' + CONFIG.MAX_APRENDIZES + ' aprendizes por envio.');
   let totalBytes = 0;
@@ -387,6 +395,8 @@ function validarAprendizes_(lista) {
       serie: txt_(x.serie, 60),
       turno: txt_(x.turno, 20),
       objetivos: txt_(x.objetivos, 2000),
+      cpf: x.semCpf === true ? '' : soDigitos_(x.cpf).slice(0, 11),
+      semCpf: x.semCpf === true,
       preocupacao: txt_(x.preocupacao, 5),
       preocupacaoDetalhe: txt_(x.preocupacaoDetalhe, 2000),
       diagnostico: txt_(x.diagnostico, 20),
@@ -402,6 +412,9 @@ function validarAprendizes_(lista) {
     if (!a.escola) falta.push('escola');
     if (!a.serie) falta.push('ano/série');
     if (OPCOES.turno.indexOf(a.turno) < 0) a.turno = '';
+    // A página exige o CPF ou "Ainda não tem CPF"; aqui só se recusa o CPF errado (a página antiga não mandava o campo).
+    if (a.cpf && !cpfValido_(a.cpf)) falta.push('CPF válido');
+    else if (a.cpf && daFamilia.indexOf(a.cpf) >= 0) falta.push('CPF do aprendiz, diferente do CPF do responsável');
     if (!a.objetivos) falta.push('objetivos');
     if (OPCOES.simNao.indexOf(a.preocupacao) < 0) falta.push('pergunta sobre preocupações');
     else if (a.preocupacao === 'Sim' && !a.preocupacaoDetalhe) falta.push('detalhes da preocupação');
@@ -531,8 +544,13 @@ function dadosParaSistema_(f, lista) {
     finQuem: f.finQuem, finNome: f.finNome, finCpf: soDigitos_(f.finCpf), finTelefone: soDigitos_(f.finTelefone),
     finEmail: f.finEmail, autorizaImagem: f.autorizaImagem, consentimento: f.consentimento,
     aprendizes: lista.map(function (a) {
-      return { nome: a.nome, nascimento: a.nascimento, naturalidade: a.naturalidade, escola: a.escola,
-               serie: a.serie, turno: a.turno, objetivos: a.objetivos };
+      const x = { nome: a.nome, nascimento: a.nascimento, naturalidade: a.naturalidade, escola: a.escola,
+                  serie: a.serie, turno: a.turno, objetivos: a.objetivos };
+      // Só quando veio: o envio antigo reenviado pelo histórico fica igual ao que o sistema já tem.
+      const cpf = soDigitos_(a.cpf);
+      if (cpf) x.cpf = cpf;
+      else if (a.semCpf || a.cpf === 'Ainda não tem') x.semCpf = true;
+      return x;
     })
   };
 }

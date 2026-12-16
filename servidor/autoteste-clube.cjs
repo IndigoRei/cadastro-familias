@@ -177,6 +177,26 @@ assert.strictEqual(run('validarAprendizes_(lista)')[0].arquivos.length, 1);
 contexto.lista = [Object.assign({}, aprendiz, { arquivos: [{ nome: 'a.doc', tipo: 'application/msword', base64: pdf }] })];
 assert.throws(() => run('validarAprendizes_(lista)'), /arquivo em PDF, JPG ou PNG/);
 
+// CPF da criança (16/12/2026): o válido vai ao sistema só com os números; "Ainda não tem CPF" vai como semCpf; a página
+// antiga, sem o campo, continua passando e manda o aprendiz igual a antes; CPF inválido ou do responsável é recusado.
+const semAnexo = Object.assign({}, aprendiz, { arquivos: [] });
+const paraOSistema = () => JSON.parse(JSON.stringify(run('dadosParaSistema_({}, validarAprendizes_(lista, ["529.982.247-25", ""]))').aprendizes));
+contexto.lista = [Object.assign({}, semAnexo, { cpf: '111.444.777-35', semCpf: false })];
+assert.strictEqual(paraOSistema().length, 1);
+assert.strictEqual(paraOSistema()[0].cpf, '11144477735');
+assert.strictEqual('semCpf' in paraOSistema()[0], false);
+contexto.lista = [Object.assign({}, semAnexo, { cpf: '', semCpf: true })];
+assert.strictEqual(paraOSistema()[0].semCpf, true);
+assert.strictEqual('cpf' in paraOSistema()[0], false);
+contexto.lista = [semAnexo];
+assert.deepStrictEqual(Object.keys(paraOSistema()[0]), ['nome', 'nascimento', 'naturalidade', 'escola', 'serie', 'turno', 'objetivos']);
+contexto.lista = [Object.assign({}, semAnexo, { cpf: '111.444.777-00' })];
+assert.throws(() => run('validarAprendizes_(lista, [])'), /CPF válido/);
+contexto.lista = [Object.assign({}, semAnexo, { cpf: '52998224725' })];
+assert.throws(() => run('validarAprendizes_(lista, ["529.982.247-25"])'), /diferente do CPF do responsável/);
+// O envio antigo lido da planilha (enviarHistoricoAoSistema) com "Ainda não tem" volta como semCpf, igual ao envio dele.
+assert.strictEqual(JSON.parse(JSON.stringify(run('dadosParaSistema_({}, [{ nome: "Jo", cpf: "Ainda não tem" }])'))).aprendizes[0].semCpf, true);
+
 // Ficha de saúde para imprimir: o bilhete vai ao sistema, que devolve as referências da turma; voltam só as linhas delas.
 respostaDoSistema = JSON.stringify([{ referencia: 'C261213-0910-LAU', criancas: ['Eva Teste Programa', 'Fabio Teste Programa'] }]);
 const bilhete = 'a'.repeat(48);
