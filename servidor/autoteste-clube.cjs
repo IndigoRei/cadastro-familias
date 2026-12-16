@@ -107,7 +107,7 @@ assert.strictEqual(chamadas.length, 1);
 assert.strictEqual(chamadas[0].url, 'https://exemplo.supabase.co/rest/v1/rpc/clube_referencia_recente');
 assert.deepStrictEqual(chamadas[0].corpo, { p_referencia: 'C261105-1012-K7Q', p_nomes: ['Ana Teste Clube'] });
 assert.strictEqual(linhas().length, 2); // título e a Ana
-assert.deepStrictEqual(Array.from(linhas()[1].slice(1)), ['C261105-1012-K7Q', 'Ana Teste Clube', '10/03/2018', 'amendoim', '', '', '', '']);
+assert.deepStrictEqual(Array.from(linhas()[1].slice(1)), ['C261105-1012-K7Q', 'Ana Teste Clube', '10/03/2018', 'amendoim', '', '', '', '', '']);
 assert.strictEqual(linhas()[0][8], 'Pasta dos laudos'); // os títulos novos entram na planilha que já existia
 
 // Reenvio igual não entra em dobro.
@@ -145,8 +145,8 @@ run('clubeAlergias_(dados)');
 assert.deepStrictEqual(chamadas.at(-1).corpo.p_nomes, ['Eva Teste Programa', 'Fabio Teste Programa']); // a resposta fora das opções não conta
 assert.strictEqual(linhas().length, antes + 2);
 assert.deepStrictEqual(Array.from(linhas()[antes].slice(2)),
-  ['Eva Teste Programa', '02/02/2020', '', 'Em investigação', 'TDAH', 'arquivo:laudo eva.pdf', 'pasta:Eva Teste Programa (C261213-0910-LAU)']);
-assert.deepStrictEqual(Array.from(linhas()[antes + 1].slice(2)), ['Fabio Teste Programa', '03/03/2021', '', 'Não', '', '', '']);
+  ['Eva Teste Programa', '02/02/2020', '', 'Em investigação', 'TDAH', 'arquivo:laudo eva.pdf', 'pasta:Eva Teste Programa (C261213-0910-LAU)', '']);
+assert.deepStrictEqual(Array.from(linhas()[antes + 1].slice(2)), ['Fabio Teste Programa', '03/03/2021', '', 'Não', '', '', '', '']);
 assert.strictEqual(pastas.length, 1);
 assert.strictEqual(pastas[0].arquivos[0].tipo, 'application/pdf');
 // Reenvio: nem a linha nem o laudo entram em dobro.
@@ -168,6 +168,20 @@ contexto.gravar_ = () => { throw new Error('planilha fora do ar'); };
 assert.throws(() => run('clubeAlergias_(dados)'), /planilha fora do ar/);
 contexto.gravar_ = gravarDeVerdade;
 assert.strictEqual(pastas.at(-1).lixeira, true);
+
+// Clube (16/12/2026): a necessidade específica em texto livre, no lugar do diagnóstico e dos laudos. Só ela já basta
+// para a criança ir à planilha; vai na coluna nova, no fim, sem mexer nas outras.
+contexto.dados = { tipo: 'clube_alergias', referencia: 'C261216-1640-NEC', criancas: [
+  { nome: 'Joana Teste Clube', nascimento: '05/05/2019', alergias: '', necessidade: '  Precisa de ajuda para ir ao banheiro.  ' },
+  { nome: 'Lia Teste Clube', nascimento: '06/06/2019', alergias: '', necessidade: '   ' },
+] };
+const antesDoClube = linhas().length;
+run('clubeAlergias_(dados)');
+assert.deepStrictEqual(chamadas.at(-1).corpo.p_nomes, ['Joana Teste Clube']);
+assert.strictEqual(linhas().length, antesDoClube + 1);
+assert.deepStrictEqual(Array.from(linhas()[antesDoClube].slice(2)),
+  ['Joana Teste Clube', '05/05/2019', '', '', '', '', '', 'Precisa de ajuda para ir ao banheiro.']);
+assert.strictEqual(linhas()[0].at(-1), 'Necessidade específica');
 
 // Cadastro das famílias: o mesmo leitor de anexos (lerArquivos_), sem mudar o que ele aceita.
 const aprendiz = { nome: 'Jo Teste Cadastro', nascimento: '05/05/2018', naturalidade: 'Brasília', escola: 'Escola Teste', serie: '2º ano',
@@ -198,15 +212,17 @@ assert.throws(() => run('validarAprendizes_(lista, ["529.982.247-25"])'), /difer
 assert.strictEqual(JSON.parse(JSON.stringify(run('dadosParaSistema_({}, [{ nome: "Jo", cpf: "Ainda não tem" }])'))).aprendizes[0].semCpf, true);
 
 // Ficha de saúde para imprimir: o bilhete vai ao sistema, que devolve as referências da turma; voltam só as linhas delas.
-respostaDoSistema = JSON.stringify([{ referencia: 'C261213-0910-LAU', criancas: ['Eva Teste Programa', 'Fabio Teste Programa'] }]);
+respostaDoSistema = JSON.stringify([{ referencia: 'C261213-0910-LAU', criancas: ['Eva Teste Programa', 'Fabio Teste Programa'] },
+  { referencia: 'C261216-1640-NEC', criancas: ['Joana Teste Clube'] }]);
 const bilhete = 'a'.repeat(48);
 contexto.dados = { tipo: 'clube_ficha', bilhete };
 const ficha = JSON.parse(JSON.stringify(run('clubeFicha_(dados)')));
 assert.strictEqual(chamadas.at(-1).url, 'https://exemplo.supabase.co/rest/v1/rpc/clube_ficha_referencias');
 assert.deepStrictEqual(chamadas.at(-1).corpo, { p_bilhete: bilhete });
 assert.deepStrictEqual(ficha, { ok: true, linhas: [
-  { referencia: 'C261213-0910-LAU', crianca: 'Eva Teste Programa', alergias: '', diagnostico: 'Em investigação', diagnosticoQual: 'TDAH', laudos: 1 },
-  { referencia: 'C261213-0910-LAU', crianca: 'Fabio Teste Programa', alergias: '', diagnostico: 'Não', diagnosticoQual: '', laudos: 0 },
+  { referencia: 'C261213-0910-LAU', crianca: 'Eva Teste Programa', alergias: '', diagnostico: 'Em investigação', diagnosticoQual: 'TDAH', laudos: 1, necessidade: '' },
+  { referencia: 'C261213-0910-LAU', crianca: 'Fabio Teste Programa', alergias: '', diagnostico: 'Não', diagnosticoQual: '', laudos: 0, necessidade: '' },
+  { referencia: 'C261216-1640-NEC', crianca: 'Joana Teste Clube', alergias: '', diagnostico: '', diagnosticoQual: '', laudos: 0, necessidade: 'Precisa de ajuda para ir ao banheiro.' },
 ] });
 // Bilhete vencido ou usado (o sistema devolve nulo) e bilhete fora do formato: recusa, sem linha nenhuma.
 respostaDoSistema = 'null';

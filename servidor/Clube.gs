@@ -35,7 +35,9 @@ const COL_CLUBE_ALERGIAS = [
   ['diagnostico', 'Diagnóstico'],
   ['diagnosticoQual', 'Diagnóstico: qual'],
   ['laudos', 'Laudos anexados'],
-  ['pastaLaudos', 'Pasta dos laudos']
+  ['pastaLaudos', 'Pasta dos laudos'],
+  // Clube (16/12/2026): "Apresenta alguma necessidade específica?", em texto livre, no lugar do diagnóstico e dos laudos.
+  ['necessidade', 'Necessidade específica']
 ];
 
 
@@ -85,8 +87,9 @@ function clubeInscrever_() {
 /* ------------------------------------------------------------------ */
 
 // POST { tipo: 'clube_alergias', referencia, criancas: [{ nome, nascimento, alergias, diagnostico?, diagnosticoQual?,
-// arquivos? }] }. O Clube manda só alergias; os programas de férias mandam também o diagnóstico (as opções do cadastro)
-// e os laudos, que vão para uma subpasta por criança na pasta restrita, como os do cadastro.
+// arquivos?, necessidade? }] }. O Clube manda as alergias e a necessidade específica (texto livre, desde 16/12/2026); os
+// programas de férias mandam o diagnóstico (as opções do cadastro) e os laudos, que vão para uma subpasta por criança
+// na pasta restrita, como os do cadastro.
 function clubeAlergias_(d) {
   const referencia = String((d && d.referencia) || '');
   if (!/^C\d{6}-\d{4}-[A-Z0-9]{3}$/.test(referencia)) throw new Error('Referência da inscrição inválida.');
@@ -102,9 +105,9 @@ function clubeAlergias_(d) {
     return {
       nome: txt_(x.nome, 150), nascimento: txt_(x.nascimento, 10), alergias: txt_(x.alergias, 500),
       diagnostico: diagnostico, diagnosticoQual: diagnostico && diagnostico !== 'Não' ? txt_(x.diagnosticoQual, 500) : '',
-      arquivos: lidos.arquivos
+      arquivos: lidos.arquivos, necessidade: txt_(x.necessidade, 500)
     };
-  }).filter(function (c) { return c.nome && (c.alergias || c.diagnostico || c.arquivos.length); });
+  }).filter(function (c) { return c.nome && (c.alergias || c.diagnostico || c.arquivos.length || c.necessidade); });
   if (totalBytes > CONFIG.MAX_MB_TOTAL * 1048576) falta.push('anexos de até ' + CONFIG.MAX_MB_TOTAL + ' MB somados');
   if (falta.length) throw new Error('Confira os anexos: ' + falta.join(', ') + '.');
   if (!criancas.length) return { ok: true };
@@ -153,7 +156,8 @@ function clubeAlergias_(d) {
       gravar_(aba, COL_CLUBE_ALERGIAS, novas.map(function (c) {
         return {
           dataHora: agora, envio: referencia, crianca: c.nome, nascimento: c.nascimento, alergias: c.alergias,
-          diagnostico: c.diagnostico, diagnosticoQual: c.diagnosticoQual, laudos: c.laudos, pastaLaudos: c.pastaLaudos
+          diagnostico: c.diagnostico, diagnosticoQual: c.diagnosticoQual, laudos: c.laudos, pastaLaudos: c.pastaLaudos,
+          necessidade: c.necessidade
         };
       }));
     }
@@ -201,7 +205,8 @@ function inscricaoNoSistema_(referencia, nomes) {
 
 // POST { tipo: 'clube_ficha', bilhete } da tela do Clube no sistema (só o administrador pede o bilhete). O sistema troca
 // o bilhete, uma vez e em até 5 minutos, pelas referências das inscrições da turma (clube_ficha_referencias); daqui
-// voltam só as linhas da planilha dessas inscrições, sem a pasta dos laudos (só quantos). Nada é gravado aqui nem lá.
+// voltam só as linhas da planilha dessas inscrições, sem a pasta dos laudos (só quantos), com a necessidade específica
+// do Clube (16/12/2026). Nada é gravado aqui nem lá.
 function clubeFicha_(d) {
   const bilhete = String((d && d.bilhete) || '');
   if (!/^[0-9a-f]{48}$/.test(bilhete)) throw new Error('Pedido inválido. Abra a ficha de novo pela tela do Clube.');
@@ -221,7 +226,8 @@ function clubeFicha_(d) {
   const linhas = valores.filter(function (r) { return desta[r[1]]; }).map(function (r) {
     return {
       referencia: r[1], crianca: r[2], alergias: r[4] || '', diagnostico: r[5] || '', diagnosticoQual: r[6] || '',
-      laudos: r[7] ? String(r[7]).split('\n').filter(function (x) { return x.trim(); }).length : 0
+      laudos: r[7] ? String(r[7]).split('\n').filter(function (x) { return x.trim(); }).length : 0,
+      necessidade: r[9] || ''
     };
   });
   return { ok: true, linhas: linhas };
