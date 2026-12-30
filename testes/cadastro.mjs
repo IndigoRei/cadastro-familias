@@ -205,7 +205,7 @@ teste('envia uma vez só, avisa que está enviando e segura o fechar da página'
   let solta; const p = await abrir({ relogio: true, responde: () => new Promise((ok) => { solta = () => ok({ ok: true, envio: 'F1', primeiroNome: 'Renata' }); }) }); await inteiro(p);
   const segura = () => p.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
   assert.equal(await segura(), false); await seguir(p); await p.locator('.ambar').tap({ force: true }); await p.evaluate(() => document.querySelector('#pagina').dispatchEvent(new Event('submit', { cancelable: true })));
-  assert.equal((await p.locator('.ambar').innerText()).trim(), 'Enviando...'); assert.equal(await p.locator('#envio').innerText(), 'Não feche esta página até aparecer a confirmação.'); assert.equal(await segura(), true);
+  assert.equal((await p.locator('.ambar').innerText()).trim(), 'Enviando...'); assert.equal(await p.locator('[data-volta]:visible').count(), 0); assert.equal(await p.locator('#envio').innerText(), 'Não feche esta página até aparecer a confirmação.'); assert.equal(await segura(), true);
   await p.goBack(); assert.equal(await p.titulo(), 'Tudo certo?', 'o Voltar não sai no meio do envio');
   await p.clock.fastForward(15100); assert.match(await p.locator('#envio').innerText(), /^Ainda enviando/); await p.clock.fastForward(45100); assert.match(await p.locator('#envio').innerText(), /^Está demorando mais que o normal/);
   assert.equal(p.envios.length, 1); solta(); await t.fim(p); assert.equal(p.envios.length, 1); assert.equal(await segura(), false);

@@ -117,6 +117,7 @@ svg{flex:none;display:block}
 .curta .selo{transform:translate(8px,6px) scale(.765)}
 .cheia.curta .selo{opacity:0}
 .selo svg{grid-area:1/1}
+.selo:empty{display:none}
 .gente{display:flex;align-items:center;margin:0 0 12px -5px}
 .anel{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--claro);stroke-width:3}
 .anel circle+circle{stroke:var(--ambar);stroke-linecap:round;stroke-dasharray:1}
@@ -252,6 +253,7 @@ svg{flex:none;display:block}
 .rodape{display:grid;justify-items:center;margin-top:14px}
 .textos{display:flex;flex-wrap:wrap;justify-content:center}
 .envio{text-align:center}
+.enviando .rodape .txt{display:none}
 .enter{display:none}
 .links{display:grid;justify-items:center;gap:2px;margin-top:16px;font-size:15px}
 .links a{display:block;padding:7px}
@@ -706,7 +708,7 @@ function data(i) {
    c: as respostas; b: o botão (texto, 1 para "Continuar" ou uma função); a: a parte da capa que ela preenche. */
 const sugere = (f) => { const a = idade(f); return a == null ? '' : a < 6 ? SERIES[0][0] : a < 18 ? SERIES[a - 5][0] : ''; };
 const VOLTOU = { id: 'voltou', g: 'i', ic: 'retoma', h: 'Continuar de onde pararam?', b: 'Continuar', limpa: 1,
-  c: () => '<p class="lei">Recuperamos o que você já tinha preenchido neste aparelho nos últimos 3 dias. Por segurança, CPF, RG, respostas de saúde, anexos e as duas confirmações finais não ficam guardados: preencha de novo, por favor.</p>' };
+  c: () => '<p class="lei">As respostas de vocês ficam 3 dias neste aparelho. Por segurança, CPF, RG, saúde e laudos não ficam guardados e precisam ser respondidos de novo.</p>' };
 function noTelefone() {
   const l = [{ id: 'inicio', g: 'i', ic: 'pessoas', h: 'Quantos filhos vocês vão cadastrar?', ap: 'Os que são ou vão ser acompanhados aqui.', c: () => ops('n', [1, 2, 3, 4], { cl: 'ops quatro', b: 'bola', auto: 1, nome: 'Quantos filhos' }) }];
   E.f.forEach((f, i) => {
@@ -1266,7 +1268,7 @@ function coletar() {
 }
 function alerta(texto) { const a = $('#alerta'); a.hidden = !texto; a.textContent = texto; if (texto) a.scrollIntoView({ block: 'nearest', behavior: calmo.matches ? 'auto' : 'smooth' }); }
 function enviando(sim, texto) {
-  const b = $('.ambar', pagina), nota = $('#envio'); emEnvio = sim; b.disabled = sim; b.innerHTML = sim ? '<span class="gira"></span>' + texto : rotulo(atual(), botao(atual()));
+  const b = $('.ambar', pagina), nota = $('#envio'); emEnvio = sim; casa.classList.toggle('enviando', sim); b.disabled = sim; b.innerHTML = sim ? '<span class="gira"></span>' + texto : rotulo(atual(), botao(atual()));
   nota.textContent = sim ? 'Não feche esta página até aparecer a confirmação.' : '';
   // Envio demorado: avisa que continua, sem nunca cancelar (cancelar poderia duplicar o cadastro)
   avisosEnvio.forEach(clearTimeout); const avisa = (ms, t) => setTimeout(() => { if (emEnvio) nota.textContent = t; }, ms);
