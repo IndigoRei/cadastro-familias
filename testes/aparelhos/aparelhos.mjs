@@ -41,6 +41,8 @@ export async function iphone() {
     teclado: async () => { const l = await acha('class name', 'XCUIElementTypeKeyboard'); return l.length ? caixa(l[0]) : null; },
     // as teclas que aparecem na tela, com o lugar de cada uma, para tocar como uma pessoa
     teclas: async () => { const m = {}; for (const e of await acha('class name', 'XCUIElementTypeKey')) m[await na('GET', `/element/${e}/attribute/label`)] = await caixa(e); return m; },
+    // a tecla azul ou cinza do canto de baixo: "seguinte", "retorno", "ir"
+    proxima: async () => { for (const e of await acha('-ios predicate string', "type == 'XCUIElementTypeButton' AND (name IN {'Return', 'Next', 'Next:', 'Go', 'Done'} OR label IN[c] {'seguinte', 'próximo', 'retorno', 'ir', 'next', 'return'})")) { const r = await caixa(e); if (r.y < 300 || !r.width) continue; await faz('tap', { x: r.x + r.width / 2, y: r.y + r.height / 2 }); return true; } return false; },
     acha, caixa, arvore: () => na('GET', '/source'),
     // a dica que o Safari mostra na primeira vez, por cima da página
     dispensa: async () => { for (const e of await acha('accessibility id', 'xmark.circle.fill')) { const r = await caixa(e); await faz('tap', { x: r.x + r.width / 2, y: r.y + r.height / 2 }); await pausa(900); return 'dica do Safari'; } return ''; },
@@ -62,6 +64,7 @@ export async function android() {
     escreve: async (t) => { for (const p of t.split('\n').flatMap((l, i) => (i ? ['\n', l] : [l]))) { if (p === '\n') sh('input keyevent 66'); else if (p) sh(`input text '${p.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/'/g, '').replace(/ /g, '%s')}'`); } },
     teclado: async () => (/mInputShown=true/.test(sh('dumpsys input_method')) ? {} : null),
     teclas: async () => ({}),
+    proxima: async () => { sh(`input tap ${Math.round(w * 0.918)} ${Math.round(h * (h / w < 1.9 ? 0.88 : 0.904))}`); return true; }, // o canto de baixo do Gboard, medido nas fotos
     arvore: async () => { sh('uiautomator dump /sdcard/tela.xml'); return sh('cat /sdcard/tela.xml'); },
     foto: (f) => { fs.writeFileSync(f, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 60000 })); },
     // um aviso do próprio Chrome por cima da página (notificações, senha, tradução): responde que não
@@ -81,5 +84,5 @@ export async function imitado() {
   const pw = createRequire(pastas.find((p) => fs.existsSync(p + 'playwright')))('playwright'), nav = await pw.chromium.launch();
   const c = await nav.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'pt-BR' }), p = await c.newPage();
   return { nome: 'imitado', k: () => 1, tela: { width: 390, height: 760 }, abrir: (u) => p.goto(u), toca: (x, y) => p.touchscreen.tap(x, y), arrasta: async (x, y1, y2) => { await p.mouse.wheel(0, y1 - y2); },
-    escreve: (t) => p.keyboard.type(t), teclado: async () => null, teclas: async () => ({}), arvore: async () => '', foto: (f) => p.screenshot({ path: f, type: 'jpeg', quality: 80 }), fechar: () => nav.close() };
+    escreve: (t) => p.keyboard.type(t), proxima: async () => { await p.keyboard.press('Enter'); return true; }, teclado: async () => null, teclas: async () => ({}), arvore: async () => '', foto: (f) => p.screenshot({ path: f, type: 'jpeg', quality: 80 }), fechar: () => nav.close() };
 }

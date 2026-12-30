@@ -29,7 +29,7 @@ export async function preparar(motor = 'chromium') {
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   const casa = `http://127.0.0.1:${servidor.address().port}/`;
-  const navegador = await playwright[motor].launch();
+  const navegador = await playwright[motor].launch(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : {}); // NAVEGADOR=<caminho>: outra versão do Chrome
 
   // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham; teclado: um teclado de iPhone de mentira (sobra(altura) na página)
   async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento, antigo, teclado } = {}) {
@@ -41,6 +41,7 @@ export async function preparar(motor = 'chromium') {
     const p = await contexto.newPage();
     Object.assign(p, { cel, envios: [], avisos: [], fora: [], erros: [], casa });
     p.on('pageerror', (e) => p.erros.push(e.message));
+    p.on('crash', () => p.erros.push('o navegador caiu'));
     p.on('console', (m) => m.type() === 'error' && !/ERR_FAILED|Failed to load resource|access control|not recognized/.test(m.text()) && p.erros.push(m.text()));
     const livre = { 'access-control-allow-origin': '*' };
     await contexto.route('**/*', async (rota) => {

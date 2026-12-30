@@ -25,8 +25,6 @@
 @font-face{font-family:'Atkinson Hyperlegible Next';src:url(fontes/atkinson-hyperlegible-next-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Atkinson Hyperlegible Next';src:url(fontes/atkinson-hyperlegible-next-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:Lora;src:url(fontes/lora-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
-@property --luz{syntax:'<number>';inherits:true;initial-value:0}
-@property --arco{syntax:'<angle>';inherits:true;initial-value:0deg}
 :root{--azul:#062d56;--apoio:#4a5f74;--elo:#1a5384;--claro:#e5eef3;--chao:#edf1f5;--ambar:#e7a14a;--traco:#c9d1da;--fio:#e2e2e2;--verde:#1d6b44;--verde2:#e2f0e8;--erro:#a42e3b;--erro2:#fbeaec;
 --sai:cubic-bezier(.23,1,.32,1);--gaveta:cubic-bezier(.32,.72,0,1);--meio:cubic-bezier(.77,0,.175,1);--tela:100vh}
 @supports(height:100dvh){:root{--tela:100dvh}}
@@ -51,7 +49,7 @@ svg{flex:none;display:block}
 .capa{position:relative;flex:1 1 0;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 22px;color:#fff}
 .logo{position:absolute;top:22px;left:20px;width:200px;height:auto;transition:opacity .2s}
 /* a espiral se acende conforme as respostas: --luz vai de 0 a 1 */
-.espiral{position:absolute;top:-76px;right:-76px;width:232px;height:232px;--de:108deg;--arco:210deg;--luz:0;transition:--luz .9s var(--sai),--arco .9s var(--meio),opacity .3s}
+.espiral{position:absolute;top:-76px;right:-76px;width:232px;height:232px;--de:108deg;--arco:210deg;--luz:0;transition:opacity .3s}
 .espiral img{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 .espiral .apagada{opacity:.16;filter:saturate(.2) brightness(1.25)}
 .espiral .acesa{-webkit-mask:conic-gradient(from var(--de),transparent calc((1 - var(--luz))*var(--arco) - 5deg),#000 calc((1 - var(--luz))*var(--arco) + 4deg));mask:conic-gradient(from var(--de),transparent calc((1 - var(--luz))*var(--arco) - 5deg),#000 calc((1 - var(--luz))*var(--arco) + 4deg))}
@@ -180,7 +178,8 @@ svg{flex:none;display:block}
 .pagina .nota{margin-top:10px}
 .nota i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--claro);color:var(--azul)}
 .ap{margin-top:5px;font-size:15px;line-height:1.4;color:var(--apoio)}
-.corpo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+.corpo{--vao:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--vao);margin-top:16px}
+#endereco{margin-top:0}#endereco .aj{margin-top:calc(6px - var(--vao))}
 .corpo.aceites{margin-top:0}
 .abaixo{margin-top:10px}
 .abaixo.corpo{margin-top:14px}
@@ -371,7 +370,7 @@ svg{flex:none;display:block}
 .pc .pagina .nota{gap:8px;margin-top:4px}
 .pc .nota i{width:auto;height:auto;background:none;color:var(--apoio)}
 .pc .cartao{margin-top:20px;padding:28px;border:1px solid #e3e8ee;border-radius:22px;background:#fff}
-.pc .corpo{gap:20px;margin:0}
+.pc .corpo{--vao:20px;margin:0}.pc #endereco .aj{padding-left:calc(50% + 9px)}
 .pc .d2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 18px}
 .pc .larga{grid-column:1/-1}
 .pc .cx input,.pc .cx select,.pc .campo textarea{font-size:17px}
@@ -423,7 +422,7 @@ svg{flex:none;display:block}
 .pc .miolo-certo svg{width:21%;height:21%}
 .pc .fim h1{font-size:46px}
 .pc .fim p{font-size:20px}
-@media(max-height:800px){.pc .folha{--pb:16px;padding-top:18px}.pc .pagina{padding-top:16px}.pc .pq{font-size:31px}.pc .ap{margin-top:3px;font-size:16px}.pc .cartao{margin-top:13px;padding:20px 22px}.pc .corpo{gap:14px}.pc .d2{gap:13px 18px}.pc .rodape{margin-top:0;padding-top:13px;padding-bottom:13px}.pc .capa{padding-top:130px}.pc .familia>div{min-height:62px}.pc .familia i{width:46px;height:46px}.pc .familia{margin-top:12px}.pc .ft{font-size:44px}.pc .fn{margin:16px 0 8px;font-size:92px}.pc .fn small{font-size:27px}.pc .ff{font-size:19px}.pc .ft.vazio::before{height:47px}.pc .fn.vazio::before{height:83px}.pc .fn.vazio.alvo::after{height:58px}.pc .espiral{width:500px;height:500px;right:-130px;bottom:-200px}.pc .solta{min-height:54px}.pc .bola{width:94px;height:94px;font-size:32px}}
+@media(max-height:800px){.pc .folha{--pb:16px;padding-top:18px}.pc .pagina{padding-top:16px}.pc .pq{font-size:31px}.pc .ap{margin-top:3px;font-size:16px}.pc .cartao{margin-top:13px;padding:20px 22px}.pc .corpo{--vao:14px}.pc .d2{gap:13px 18px}.pc .rodape{margin-top:0;padding-top:13px;padding-bottom:13px}.pc .capa{padding-top:130px}.pc .familia>div{min-height:62px}.pc .familia i{width:46px;height:46px}.pc .familia{margin-top:12px}.pc .ft{font-size:44px}.pc .fn{margin:16px 0 8px;font-size:92px}.pc .fn small{font-size:27px}.pc .ff{font-size:19px}.pc .ft.vazio::before{height:47px}.pc .fn.vazio::before{height:83px}.pc .fn.vazio.alvo::after{height:58px}.pc .espiral{width:500px;height:500px;right:-130px;bottom:-200px}.pc .solta{min-height:54px}.pc .bola{width:94px;height:94px;font-size:32px}}
 @media(max-width:1239px){.pc .casa{grid-template-columns:minmax(330px,34vw) minmax(0,1fr)}.pc .capa{padding-left:40px;padding-right:24px}.pc .logo{left:40px;width:210px}.pc .ft{font-size:42px}.pc .fn{gap:0 11px;font-size:78px}.pc .fn small{font-size:20px}.pc .fn b.longa{font-size:46px}.pc .cartao{padding:20px}.pc .gente button{padding-right:12px}.pc .mao{gap:10px}.pc .metas{gap:8px 4px}}
 @media(max-width:1339px){.pc .tur svg{display:none}}
 @media(max-height:700px){.pc .espiral{bottom:-250px}}
@@ -651,7 +650,7 @@ const REGRAS = {
   autorizaImagem: escolha, consentimento: (v) => (v ? '' : ' '), declaracao: (v) => (v ? '' : ' '), // o texto das duas é um só, embaixo delas
 };
 const problema = (k) => { const r = REGRAS[ultimo(k)], v = pega(k); return r ? r(typeof v === 'string' ? limpo(v) : v, k) : ''; };
-const vale = (k) => !problema(k);
+const vale = (k) => !problema(k), certo = (k) => vale(k) && !(k === 'cep' && E.naoAchou); // o CEP que o correio não conhece não ganha o certo verde
 
 // O que é obrigatório para esta família: é o que acende a espiral.
 function obrigatorias() {
@@ -690,7 +689,7 @@ const obriga = (o) => (o.livre && !o.confere ? '' : 'data-obr');
 function campo(k, rotulo, o) {
   o = o || {};
   const v = o.sem ? '' : pega(k) || '', icone = (PC || (!deFilho(k) && k !== 'respNome')) && IC[ICONE_DO_CAMPO[ultimo(k)]];
-  return `<label class="campo ${v && vale(k) ? 'ok' : ''}" data-campo="${k}" ${obriga(o)}>${rotulo ? `<span class="rot">${rotulo}${o.livre ? ' ' + opcional : ''}</span>` : ''}
+  return `<label class="campo ${v && certo(k) ? 'ok' : ''}" data-campo="${k}" ${obriga(o)}>${rotulo ? `<span class="rot">${rotulo}${o.livre ? ' ' + opcional : ''}</span>` : ''}
     <span class="cx ${icone ? 'ci' : ''}">${icone ? ic(icone, 21, 1.9) : ''}<input id="${id(k)}" name="${id(k)}" data-k="${k}" value="${esc(v)}" type="${o.tipo || 'text'}" inputmode="${o.modo || 'text'}" ${o.mascara ? `data-mascara="${o.mascara}"` : ''}
       autocomplete="${o.ac || 'off'}" placeholder="${o.ph || ''}" maxlength="${o.max || 150}" enterkeyhint="next" ${o.cap ? 'autocapitalize="words"' : ''} ${o.tipo === 'email' ? 'autocapitalize="none" autocorrect="off" spellcheck="false"' : ''}
       ${rotulo ? '' : `aria-label="${o.nome}"`}>${ic(CERTO, 22, 3)}</span>${o.dica ? `<span class="dica" data-dica="${k}" hidden></span>` : ''}<span class="msg" id="m${id(k)}" role="alert"></span></label>`;
@@ -922,7 +921,18 @@ function pintarFicha(nova) {
     });
     while (r.children.length > q.familia.length) r.lastChild.remove();
   }
-  espiral.style.setProperty('--luz', atual().g === 'i' ? 1 : (0.1 + 0.9 * andamento()).toFixed(3));
+  acende(atual().g === 'i' ? 1 : 0.1 + 0.9 * andamento(), 900);
+}
+// A espiral acende aos poucos, quadro a quadro. Não usar @property com transição: fecha a aba no Chrome 133.
+let luz = 0, luzVai = -1, quadro = 0;
+function acende(ate, ms, arco) { // arco: [de, até], em graus, só no fim
+  if (ate === luzVai && !arco) return;
+  cancelAnimationFrame(quadro); luzVai = ate; const de = luz, ini = performance.now();
+  const passa = (agora) => {
+    const k = calmo.matches ? 1 : Math.min(1, Math.max(0, (agora - ini) / ms)), c = 1 - Math.pow(1 - k, 4); luz = de + (ate - de) * c;
+    espiral.style.setProperty('--luz', luz.toFixed(4)); if (arco) espiral.style.setProperty('--arco', arco[0] + (arco[1] - arco[0]) * c + 'deg'); if (k < 1) quadro = requestAnimationFrame(passa);
+  };
+  passa(ini);
 }
 
 /* ---------- quem já está no cadastro, no alto da folha ---------- */
@@ -1097,7 +1107,7 @@ function conferir() {
 
 /* ---------- respostas ---------- */
 function depois(k) {
-  $$(`[data-campo="${k}"]`, pagina).forEach((e) => { const ok = vale(k); e.classList.toggle('ok', !!pega(k) && ok); if (ok) marcaErro(e, ''); });
+  $$(`[data-campo="${k}"]`, pagina).forEach((e) => { const ok = vale(k); e.classList.toggle('ok', !!pega(k) && certo(k)); if (ok) marcaErro(e, ''); });
   pintarFicha();
   if (k === 'c2Nome' && PC) refazPagadores();
   if ((/\.nome$/.test(k) || k === 'respNome') && !atual().fim) pintarGente();
@@ -1242,7 +1252,7 @@ function tirar(b, quem) {
 let ultimoCep = '', relogioCep;
 function pintaEndereco(foco) {
   const e = $('#endereco', pagina); if (!e) return; const h0 = folha.offsetHeight; e.outerHTML = endereco(); cresce($('#endereco', pagina), h0); pintarFicha();
-  const c = $('[data-campo="cep"] .cx', pagina); if (c) c.classList.toggle('buscando', E.endereco === 'busca');
+  const c = $('[data-campo="cep"] .cx', pagina); if (c) { c.classList.toggle('buscando', E.endereco === 'busca'); c.parentNode.classList.toggle('ok', certo('cep')); }
   const a = document.activeElement.dataset.k; if (foco && (!a || a === 'cep')) { const i = $(`[data-k="${foco}"]`, pagina); if (i) i.focus({ preventScroll: PC }); } // só se a família ainda não foi a outro campo
 }
 function buscaCep() {
@@ -1400,7 +1410,7 @@ function enviar() {
 function acabar(nome) {
   const de = espiral.getBoundingClientRect();
   if (!PC) anima(folha, [{ transform: 'none', visibility: 'visible' }, { transform: 'translateY(105%)', visibility: 'visible' }], { duration: 460, easing: MEIO });
-  casa.classList.add('acabou'); scrollTo(0, 0); espiral.style.setProperty('--luz', 1);
+  acende(1, 900, [parseFloat(getComputedStyle(espiral).getPropertyValue('--arco')), 360]); casa.classList.add('acabou'); scrollTo(0, 0);
   const f = document.createElement('div'); f.className = 'fim'; f.setAttribute('role', 'status');
   f.innerHTML = `<h1>Cadastro recebido!</h1><p>${nome ? `Obrigado, ${esc(nome)}! ` : ''}A equipe da Índigo Rei fala com vocês pelo WhatsApp para os próximos passos.</p><div class="rostos">${pessoas().map(circulo).join('')}</div>`; capa.append(f);
   const para = espiral.getBoundingClientRect(), x = de.left + de.width / 2 - para.left - para.width / 2, y = de.top + de.height / 2 - para.top - para.height / 2;
@@ -1434,7 +1444,7 @@ if (!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) { const a
 { const d = document.createElement('div'); d.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px'; d.innerHTML = '<i></i><i></i>'; document.body.append(d);
   if (d.offsetHeight < 9) { casa.classList.add('sem-vao'); new MutationObserver(vaos).observe(casa, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } d.remove(); }
 pagina.innerHTML = ''; restaurar(); montar(); history.scrollRestoration = 'manual'; document.documentElement.classList.toggle('pc', PC); ir(0, 1, 'mesma');
-if (!calmo.matches) { espiral.style.transition = 'none'; espiral.style.setProperty('--luz', 0); espiral.getBoundingClientRect(); espiral.style.transition = `--luz 1.5s ${SAI} .1s`; espiral.style.setProperty('--luz', 1); setTimeout(() => { espiral.style.transition = ''; }, 1700); }
+luz = 0; luzVai = -1; acende(1, 1500);
 if (!PC) anima(folha, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 520, delay: 120, easing: GAVETA, fill: 'backwards' });
 // Girou o tablet ou mudou a janela: a mesma pessoa, no outro desenho.
 const mudouTamanho = () => {

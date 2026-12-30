@@ -37,13 +37,18 @@ async function calibra() {
 
 /* ---------- fazer, como uma pessoa ---------- */
 async function toca(sel) {
+  const era = await pergunta();
   for (let t = 0; t < 7; t++) {
+    if (t && await pergunta() !== era) return; // o toque de antes chegou atrasado, e a página já andou
     let m = await mede(sel); for (let i = 0; !m.e && i < 20; i++) { await pausa(150); m = await mede(sel); }
     if (!m.e) throw new Error('não está na tela: ' + sel);
     const k = ap.k(m.dpr), cy = m.e.y + m.e.h / 2, cx = m.e.x + m.e.w / 2;
     if (cy < 24 || cy > m.alto - 22) {
-      const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5; nota(`rolou ${Math.round(anda)} para alcançar ${sel}`);
-      await js(`window.__sel='';0`); await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
+      const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5;
+      // com o polegar, perto da beira: no meio da tela o dedo podia cair no cursor do texto, e aí o iPhone move o cursor, não a página
+      await js(`window.__sel='';0`); await ap.arrasta(ox + (qual === 'iphone' ? m.larg - 12 : m.larg / 2) * k, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100);
+      const andou = (await mede()).sy - m.sy; if (Math.abs(andou) >= 12) { nota(`arrastei ${Math.round(anda)} para alcançar ${sel} e a página andou ${andou}`); continue; }
+      defeito(`arrastei ${Math.round(anda)} para alcançar ${sel} e a página não andou`); await diario(16); continue;
     }
     await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, cliques = await js('__ap.cliques'), some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
     await ap.toca(x, y);
@@ -58,7 +63,8 @@ async function toca(sel) {
   }
   throw new Error('não consegui tocar em ' + sel);
 }
-const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); notas.push(...(await js('__ap.diario.slice(-30)')).map((x) => 'diário: ' + x)); throw new Error('parou em ' + m.q); };
+const diario = async (n) => { for (const x of await js(`__ap.diario.slice(-${n})`).catch(() => [])) notas.push('diário: ' + x); };
+const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); throw new Error('parou em ' + m.q); };
 
 // Espera a tela assentar: três medidas iguais, com quadros novos entre elas (as máquinas dos aparelhos são lentas).
 async function assenta() {
@@ -75,7 +81,7 @@ async function olha(nome, campo) {
   if (m.foco && m.campo) {
     if (!tec && qual !== 'imitado') nota(`o campo ${m.foco} tem o cursor e o teclado não abriu`);
     if (m.campo.y < -1 || m.campo.y + m.campo.h > m.alto + 1) defeito(`o campo ${m.foco} ficou fora da vista (de ${Math.round(m.campo.y)} a ${Math.round(m.campo.y + m.campo.h)}, com ${Math.round(m.alto)} à vista)`);
-    if (m.ambar && (m.ambar.y + m.ambar.h > m.alto + 1)) { nota(`o Continuar ficou abaixo do teclado (${Math.round(m.ambar.y + m.ambar.h)} em ${Math.round(m.alto)})`); for (const x of await js('__ap.diario.slice(-14)')) notas.push('diário: ' + x); }
+    if (m.ambar && (m.ambar.y + m.ambar.h > m.alto + 1)) { nota(`o Continuar ficou abaixo do teclado (${Math.round(m.ambar.y + m.ambar.h)} em ${Math.round(m.alto)})`); await diario(14); }
   }
   if (campo && m.foco !== campo) defeito(`toquei em ${campo} e o cursor ficou em "${m.foco}"`);
   grava(); return m;
@@ -109,6 +115,12 @@ async function seguir() {
     nota('toquei no Continuar e nada aconteceu; toquei de novo');
   }
 }
+// A tecla "próximo" do teclado que está na tela: vai ao campo seguinte e, no último, continua.
+async function proxima(quer) {
+  if (!ap.proxima || !(await ap.proxima())) { nota('não achei a tecla "próximo" no teclado'); return false; }
+  const ate = Date.now() + 5000; while (Date.now() < ate) { const m = await mede(); if (m.q === quer || m.foco === quer) { nota(`a tecla "próximo" levou a ${quer}`); return true; } await pausa(150); }
+  const m = await mede(); defeito(`a tecla "próximo" devia levar a ${quer} e ficou em ${m.q}, campo "${m.foco}"; foto ${await foto('proximo')}`); await diario(12); return false;
+}
 const passo = async (id, f) => { await chega(id); await olha(''); if (f) await f(); };
 
 /* ---------- as perguntas do telefone ---------- */
@@ -130,13 +142,15 @@ async function familiaToda() {
   await passo('inicio', () => toca(`#pagina .bola[data-v="${F.filhos.length}"]`));
   for (const [i, x] of F.filhos.entries()) await crianca(x, i);
   await passo('r.nome', async () => { await escreve('respNome', r.nome); await escolhe('respParentesco', r.par); if (r.parO) await escreve('respParentescoOutro', r.parO); await seguir(); });
-  await passo('r.contato', async () => { await escreve('respTelefone', r.tel); await escreve('respEmail', r.email); await seguir(); });
+  await passo('r.contato', async () => { await escreve('respTelefone', r.tel); await escreve('respEmail', r.email); if (!(await proxima('r.documentos'))) await seguir(); });
   await passo('r.documentos', async () => { await escreve('respCpf', r.cpf.replace(/\D/g, '')); await escreve('respRg', r.rg); await seguir(); });
   await passo('r.civil', async () => { await escolhe('respEstadoCivil', r.civil); await escreve('respProfissao', r.prof); await seguir(); });
   await passo('r.casa', async () => {
     await escreve('cep', r.cep); await pausa(1500); await olha('cep-pronto');
-    if (r.manual) { for (const n of ['logradouro', 'bairro', 'cidade']) await escreve(n, r.manual[n]); await js(`(function(){var e=document.querySelector('#pagina [data-k="uf"]');e.value=${JSON.stringify(r.manual.uf)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`); }
-    await escreve('numero', r.numero); await escreve('complemento', r.comp); await seguir();
+    if (r.manual) await escreve('logradouro', r.manual.logradouro); if (r.manual) await proxima('numero');
+    await escreve('numero', r.numero); await escreve('complemento', r.comp);
+    if (r.manual) { for (const n of ['bairro', 'cidade']) await escreve(n, r.manual[n]); await js(`(function(){var e=document.querySelector('#pagina [data-k="uf"]');e.value=${JSON.stringify(r.manual.uf)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`); }
+    await seguir();
   });
   await passo('o.segundo', async () => { await escolhe('temSegundo', s ? 'Sim' : 'Não'); if (s) { await pausa(700); await olha('sim'); await escreve('c2Nome', s.nome); await escolhe('c2Parentesco', s.par); if (s.parO) await escreve('c2ParentescoOutro', s.parO); await escreve('c2Telefone', s.tel); await escreve('c2Email', s.email); await seguir(); } });
   await passo('o.paga', async () => { await escolhe('finQuem', p.quem); if (p.quem === 'Segundo contato') { await escreve('finCpfSegundo', p.cpf.replace(/\D/g, '')); await seguir(); } else if (p.quem === 'Outra pessoa') { await escreve('finNome', p.nome); await escreve('finCpf', p.cpf.replace(/\D/g, '')); await escreve('finTelefone', p.tel); await escreve('finEmail', p.email); await seguir(); } });
@@ -156,7 +170,7 @@ try {
   else for (const [k, v] of Object.entries(esperado)) {
     const limpa = (x) => so(JSON.stringify(x)).replace(/\\n.*?"/g, '"').replace(/\\?["']/g, '').replace(/arquivos:\[.*?\]/g, ''); if (limpa(e[k]) !== limpa(v)) defeito(`no envio, ${k} foi ${JSON.stringify(e[k])} e devia ser ${JSON.stringify(v)}`);
   }
-} catch (e) { falhou = e.message; diz('PAROU ' + e.stack); try { await foto('parou-aqui'); fs.writeFileSync(path.join(saida, 'arvore.xml'), String(await ap.arvore())); } catch {} defeitos.push('parou: ' + e.message); }
+} catch (e) { falhou = e.message; diz('PAROU ' + e.stack); await diario(40); try { await foto('parou-aqui'); fs.writeFileSync(path.join(saida, 'arvore.xml'), String(await ap.arvore())); } catch {} defeitos.push('parou: ' + e.message); }
 grava(); await ap.fechar(); casa.fechar();
 diz(`${passos.length} telas, ${defeitos.length} defeitos, ${notas.length} notas`); for (const d of defeitos) console.log('::warning::' + d);
 process.exit(falhou ? 1 : 0);

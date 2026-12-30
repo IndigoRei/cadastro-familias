@@ -31,7 +31,7 @@ for (const tela of ['celular', 'computador']) teste(`com as animações, do come
 
 teste('num navegador de 2020, do começo ao fim, com a altura certa da tela', async ({ abrir }) => {
   const p = await abrir({ antigo: true, tamanho: { width: 375, height: 553 } }); assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tela')), '553px');
-  await t.noCelular(p, DOIS); await t.envia(p); await t.fim(p); assert.equal(p.envios.length, 1); await p.setViewportSize({ width: 375, height: 620 }); await p.waitForTimeout(100); assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--tela')), '620px');
+  await t.noCelular(p, DOIS); await t.envia(p); await t.fim(p); assert.equal(p.envios.length, 1); await p.setViewportSize({ width: 375, height: 620 }); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--tela')), '620px');
 });
 
 // O vão entre dois vizinhos: elementos ou o texto solto ao lado deles.
@@ -195,7 +195,11 @@ teste('CEP de cidade pequena: traz a cidade e pede o resto', async ({ abrir }) =
 });
 teste('CEP que não existe, e o certo logo depois', async ({ abrir }) => {
   const p = await ateACasa(abrir); await escreve(p, 'cep', '99999999'); await p.getByText('Não encontramos esse CEP. Confira os números ou preencha o endereço abaixo.').waitFor();
+  // o aviso é do CEP: fica junto dele, e o campo não ganha o certo verde
+  const vao = (b) => p.evaluate((x) => Math.round(document.querySelector(x).getBoundingClientRect().top - document.querySelector('[data-campo="cep"] .cx').getBoundingClientRect().bottom), b), certo = () => p.locator('[data-campo="cep"].ok').count();
+  assert.equal(await certo(), 0, 'certo verde num CEP que não existe'); assert.equal(await vao('#endereco .aj'), 6);
   await escreve(p, 'cep', '71900100'); await p.locator('.lugar').waitFor(); assert.equal(await p.getByText('Não encontramos').count(), 0); assert.match(await p.locator('.lugar').innerText(), /Rua 12 Sul/);
+  assert.equal(await certo(), 1); assert.equal(await vao('.lugar'), 14, 'o mesmo espaço dos outros campos');
 });
 teste('sem o serviço de CEP, a família escreve o endereço', async ({ abrir }) => {
   const p = await ateACasa(abrir, { cepFora: true }); await escreve(p, 'cep', '70358010'); await p.locator('[data-k="logradouro"]').waitFor({ timeout: 2000 }); assert.equal(await p.getByText('Não encontramos').count(), 0);
@@ -316,7 +320,8 @@ teste('toque duplo em "Ainda não tem CPF" segue, sem desmarcar', async ({ abrir
 });
 teste('tocar de novo na data, para corrigir, segura a página', async ({ abrir }) => {
   const p = await abrir({ movimento: true }); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?'); await t.nasceu(p, ['14', '06', '2016']);
-  await p.locator('[data-casa="nascMes"]').tap(); await p.waitForTimeout(1300); assert.equal(await p.titulo(), 'Quando Heitor nasceu?'); await p.locator('[data-d="nascMes"][data-v="05"]').tap(); await chega(p, 'Onde Heitor nasceu?'); assert.equal((await guardados(p)).aprendizes[0].nascMes, '05');
+  await p.locator('[data-casa="nascMes"]').dispatchEvent('click'); await p.waitForTimeout(1300); // já: a página anda sozinha em menos de um segundo
+  assert.equal(await p.titulo(), 'Quando Heitor nasceu?'); await p.locator('[data-d="nascMes"][data-v="05"]').tap(); await chega(p, 'Onde Heitor nasceu?'); assert.equal((await guardados(p)).aprendizes[0].nascMes, '05');
 });
 
 /* ---------- ir e voltar ---------- */
@@ -455,6 +460,14 @@ teste('no Android, o teclado que troca de letras para números não deixa a pág
 });
 
 /* ---------- a página em si ---------- */
+teste('a espiral acende aos poucos, sem o recurso que derruba o Chrome 133', async ({ abrir }) => {
+  // animar uma variável registrada com @property fechava a aba no meio do cadastro (Android 16 virtual, 30/12/2026)
+  const p = await abrir({ movimento: true, tamanho: { width: 390, height: 844 } }), luz = () => p.evaluate(() => +document.querySelector('#espiral').style.getPropertyValue('--luz'));
+  assert.ok(!/@property|registerProperty/.test(fs.readFileSync(path.join(t.RAIZ, 'index.html'), 'utf8').replace(/\/\/.*/g, '')));
+  const cedo = await luz(); assert.ok(cedo < 0.95, `ao abrir, já estava em ${cedo}`); await p.waitForTimeout(1700); assert.equal(await luz(), 1);
+  await comecar(p); await p.waitForTimeout(250); const meio = await luz(); await p.waitForTimeout(1000); const fica = await luz(); assert.ok(meio > fica && meio < 1, `de 1 a ${fica}, passando por ${meio}`); assert.ok(fica > 0.09 && fica < 0.3);
+  const calma = await abrir(); assert.equal(await calma.evaluate(() => +document.querySelector('#espiral').style.getPropertyValue('--luz')), 1, 'com menos movimento, chega de uma vez');
+});
 teste('sem JavaScript, mostra o WhatsApp da Índigo', async ({ abrir }) => { const p = await abrir({ semJs: true }); assert.match(await p.locator('.reserva').innerText(), /\(61\) 99603-8293/); assert.ok(await p.locator('.reserva a').isVisible()); });
 teste('os textos não têm travessão nem "cobrança", e o código abre em celular antigo', async () => {
   const s = fs.readFileSync(path.join(t.RAIZ, 'index.html'), 'utf8'); assert.doesNotMatch(s, /[\u2013\u2014]/, 'travessão'); assert.doesNotMatch(s, /cobran[çc]a/i); assert.doesNotMatch(s, /fonts\.googleapis|fonts\.gstatic/);
