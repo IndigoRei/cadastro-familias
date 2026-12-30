@@ -333,7 +333,7 @@ teste('se algo quebrar na página, a Índigo fica sabendo, sem dado da família'
 /* ---------- toque duplo: o segundo não responde a pergunta que acabou de chegar ---------- */
 const bate = async (p, s, espera) => { const c = await p.locator(s).boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await p.pausa(); await p.touchscreen.tap(x, y); await p.waitForTimeout(espera); await p.touchscreen.tap(x, y); };
 teste('toque duplo no dia não escolhe também o mês', async ({ abrir }) => {
-  const p = await abrir({ movimento: true }); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?');
+  const p = await abrir({ movimento: true }); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?'); await p.waitForTimeout(700); // a folha acaba de subir: antes disso, o dedo cai no dia de baixo
   await bate(p, '[data-d="nascDia"][data-v="14"]', 260); await p.waitForTimeout(500); assert.deepEqual((await p.locator('.casas').innerText()).split('\n').filter(Boolean), ['14', 'mês', 'ano']);
   await p.locator('[data-d="nascMes"][data-v="05"]').tap(); await p.waitForTimeout(500); assert.deepEqual((await p.locator('.casas').innerText()).split('\n').filter(Boolean), ['14', 'maio', 'ano'], 'um toque de cada vez continua valendo');
 });
