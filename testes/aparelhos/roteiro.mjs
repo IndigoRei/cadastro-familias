@@ -94,7 +94,8 @@ async function escreve(k, v) {
   await olha(k.replace(/^f\.\d\./, ''), k);
   if (TOCA_TECLAS && /^\d+$/.test(v) && qual === 'iphone') await nasTeclas(v); else await ap.escreve(String(v));
   await pausa(350);
-  const ficou = await js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim();
+  const le = () => js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim();
+  let ficou = await le(); for (let i = 0; i < 14 && igual(ficou) !== igual(v); i++) { await pausa(250); ficou = await le(); } // o aparelho lento ainda pode estar escrevendo
   if (/mail/i.test(k)) { await pausa(500); await olha(k.replace(/^f\.\d\./, '') + '-escrito'); }
   if (igual(ficou) !== igual(v)) defeito(`escrevi "${v}" em ${k} e ficou "${ficou}"`);
 }
@@ -161,11 +162,16 @@ async function familiaToda() {
   await pausa(1800); await olha('recebido');
 }
 
-let falhou = '';
-try {
+async function comeca() {
   await ap.abrir('http://localhost:8080/');
   for (let i = 0, firme = 0; firme < 3; i++) { try { await js('localStorage.clear()', 5000); firme++; await pausa(900); } catch (e) { firme = 0; if (i > 24) throw e; if (i % 6 === 5) await ap.abrir('http://localhost:8080/?' + i); } } // três respostas seguidas: a página abriu e não está recarregando
-  await js('localStorage.clear()'); await pausa(2500); await foto('abriu'); await calibra(); await familiaToda();
+  await js('localStorage.clear()'); await pausa(2500); await foto('abriu'); await calibra();
+}
+let falhou = '';
+try {
+  // logo depois de ligar, o Android pode derrubar o Chrome ao atualizar os serviços do Google: começa de novo
+  for (let vez = 0; ; vez++) { try { await comeca(); break; } catch (e) { if (vez > 1) throw e; nota('comecei de novo: ' + e.message); await pausa(15000); } }
+  await familiaToda();
   const e = casa.envios[0], esperado = JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes/pacotes-esperados.json')))[titulo];
   if (casa.envios.length !== 1) defeito(`chegaram ${casa.envios.length} envios`);
   else for (const [k, v] of Object.entries(esperado)) {
