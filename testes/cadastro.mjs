@@ -286,6 +286,10 @@ teste('toque duplo em quem paga não autoriza as fotos', async ({ abrir }) => {
   const p = await abrir({ movimento: true, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida dos pagamentos?');
   await bate(p, '[data-v="Responsável principal"]', 420); await chega(p, 'Fotos e vídeos'); await p.waitForTimeout(1200); assert.equal(await p.titulo(), 'Fotos e vídeos'); assert.equal(await p.locator('[data-r="autorizaImagem"][aria-checked="true"]').count(), 0);
 });
+teste('toque duplo no "Não" da saúde não abre a galeria dos laudos', async ({ abrir }) => {
+  const p = await abrir({ movimento: true, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); for (const [q, x] of [['preocupacao', 'Alguma'], ['diagnostico', 'já teve']]) { await chega(p, x); await escolhe(p, 'f.0.' + q, 'Não'); } await chega(p, 'Apresenta'); await escolhe(p, 'f.0.historico', 'Não'); await chega(p, 'tem laudos');
+  let abriu = 0; p.on('filechooser', () => { abriu++; }); const c = await p.locator('[data-solta]').boundingBox(); await p.touchscreen.tap(c.x + c.width / 2, c.y + 20); await p.waitForTimeout(500); assert.equal(abriu, 0); await p.touchscreen.tap(c.x + c.width / 2, c.y + 20); await p.waitForTimeout(300); assert.equal(abriu, 1);
+});
 teste('toque duplo em "Ainda não tem CPF" segue, sem desmarcar', async ({ abrir }) => {
   const p = await abrir({ movimento: true }); await comecar(p); await t.criancaNoCelular(p, HEITOR, 0, 'cpf'); await bate(p, '[data-x="f.0.semCpf"]', 200); await chega(p, 'Onde Heitor estuda?'); await p.goBack(); await chega(p, 'Qual é o CPF'); await p.waitForTimeout(400); assert.equal(await p.locator('[data-x="f.0.semCpf"]').getAttribute('aria-checked'), 'true');
 });
@@ -367,7 +371,7 @@ teste('girar o tablet mantém as respostas', async ({ abrir }) => {
 
 /* ---------- teclado e leitor de tela ---------- */
 teste('o "próximo" do teclado do celular anda entre os campos e, no último, continua', async ({ abrir }) => {
-  const p = await ateOContato(abrir); await escreve(p, 'respTelefone', '61981234567'); await p.keyboard.press('Enter'); assert.equal(await p.ondeEsta(), 'respEmail'); assert.deepEqual(await p.erro(), []); await escreve(p, 'respEmail', 'renata@exemplo.com'); await p.keyboard.press('Enter'); await chega(p, 'E os seus documentos?');
+  const p = await ateOContato(abrir); await escreve(p, 'respTelefone', '61981234567'); await p.keyboard.press('Enter'); assert.equal(await p.ondeEsta(), 'respEmail'); assert.deepEqual(await p.erro(), []); await escreve(p, 'respEmail', 'renata@exemplo.com'); await p.pausa(); await p.keyboard.press('Enter'); await chega(p, 'E os seus documentos?');
 });
 teste('no computador, a primeira página inteira só com o teclado', async ({ abrir }) => {
   const p = await abrir({ tela: 'computador' }), k = p.keyboard; await k.press('Tab'); for (let i = 0; i < 12 && (await p.ondeEsta()) !== '1'; i++) await k.press('Tab'); await k.press('Enter'); await chega(p, 'Quem vem?');

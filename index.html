@@ -1110,7 +1110,7 @@ pagina.addEventListener('keydown', (e) => {
     e.preventDefault();
     const outros = PC ? ',[role=radio][aria-checked=true],[role=radiogroup] [role=radio]:first-of-type' : '';
     const l = $$(`input:not([type=file]),select,textarea${outros}`, pagina).filter((x) => !x.closest('[hidden]') && (x.getAttribute('role') !== 'radio' || x.getAttribute('aria-checked') === 'true' || !$('[aria-checked=true]', x.parentNode)));
-    const prox = l[l.indexOf(t) + 1]; if (prox) prox.focus(); else seguir();
+    const prox = l[l.indexOf(t) + 1]; if (prox) prox.focus(); else if (!cedo()) seguir();
   }
   if (t.getAttribute('role') === 'radio' && /^Arrow/.test(e.key)) {
     e.preventDefault(); const l = $$('[role=radio]', t.closest('[role=radiogroup]') || t.parentNode), prox = l[(l.indexOf(t) + (/Right|Down/.test(e.key) ? 1 : -1) + l.length) % l.length];
@@ -1118,7 +1118,8 @@ pagina.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b || emEnvio || (e.detail && cedo())) return; const d = b.dataset; // detail 0: veio do teclado
+  if (e.detail && cedo()) { if (e.target.closest('[data-solta]')) e.preventDefault(); return; } // detail 0: veio do teclado
+  const b = e.target.closest('button'); if (!b || emEnvio) return; const d = b.dataset;
   if ('volta' in d) voltar();
   else if (d.vai) irPara(d.vai);
   else if (d.pergunta) { montar(); const acha = (id) => L.findIndex((q) => q.id === id), n = Math.max(acha(d.pergunta), acha(d.pergunta.replace('cpf', 'nome'))); if (atual().fim) mudando = true; else completando = true; ir(n, -1, 'nova'); }
@@ -1357,7 +1358,7 @@ function acabar(nome) {
   if (PC) anima(capa, [{ clipPath: 'inset(0 62% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 620, easing: MEIO });
   anima(espiral, [{ transform: `translate(${x}px,${y}px) scale(${de.width / para.width})` }, { transform: 'none' }], { duration: 820, easing: MEIO });
   setTimeout(() => { espiral.classList.add('cheia', 'rodando', 'riscado'); anima($('.miolo-certo', espiral), [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SAI }); }, calmo.matches ? 0 : 820);
-  if (passos > 0) history.go(-passos); // um Voltar só já sai da página
+  if (passos > 0 && passos < history.length) history.go(-passos); // um Voltar só já sai da página
   $('h1', f).tabIndex = -1; $('h1', f).focus({ preventScroll: true });
   Array.from(f.children).forEach((e, i) => anima(e, surge(14), { duration: 420, delay: 760 + i * 80, easing: SAI, fill: 'backwards' }));
 }
