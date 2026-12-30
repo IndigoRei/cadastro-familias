@@ -70,7 +70,7 @@ async function olha(nome, campo) {
   if (m.foco && m.campo) {
     if (!tec && qual !== 'imitado') nota(`o campo ${m.foco} tem o cursor e o teclado não abriu`);
     if (m.campo.y < -1 || m.campo.y + m.campo.h > m.alto + 1) defeito(`o campo ${m.foco} ficou fora da vista (de ${Math.round(m.campo.y)} a ${Math.round(m.campo.y + m.campo.h)}, com ${Math.round(m.alto)} à vista)`);
-    if (m.ambar && (m.ambar.y + m.ambar.h > m.alto + 1)) nota(`o Continuar ficou abaixo do teclado (${Math.round(m.ambar.y + m.ambar.h)} em ${Math.round(m.alto)})`);
+    if (m.ambar && (m.ambar.y + m.ambar.h > m.alto + 1)) { nota(`o Continuar ficou abaixo do teclado (${Math.round(m.ambar.y + m.ambar.h)} em ${Math.round(m.alto)})`); for (const x of await js('__ap.diario.slice(-14)')) notas.push('diário: ' + x); }
   }
   if (campo && m.foco !== campo) defeito(`toquei em ${campo} e o cursor ficou em "${m.foco}"`);
   grava(); return m;

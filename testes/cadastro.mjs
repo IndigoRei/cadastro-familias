@@ -436,6 +436,15 @@ teste('com o teclado do iPhone aberto numa pergunta comprida, vai até o campo',
   const p = await abrir({ teclado: true, tamanho: { width: 390, height: 664 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
   await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finEmail"]').focus(); await p.evaluate(() => window.sobra(374, 0)); await p.waitForTimeout(200); const r = await p.evaluate(NA_TELA); assert.ok(r.rolou > 100 && r.campo[0] > 60 && r.botao <= 375, JSON.stringify(r));
 });
+teste('no iPhone de 2025 em diante, o que rolou com o teclado aberto não aparece por trás do relógio', async ({ abrir }) => {
+  // nele, a página continua por trás do relógio: os 60 px acima da parte visível são cobertos com uma cor só
+  const p = await abrir({ teclado: true, tamanho: { width: 390, height: 699 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await p.locator('[data-k="respCpf"]').focus();
+  const cobre = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('#casa'), '::after'); return c.content === 'none' ? null : { ate: parseFloat(c.top) + parseFloat(c.height), alto: parseFloat(c.height), cor: c.backgroundColor }; });
+  await p.evaluate(() => window.sobra(372)); await p.waitForTimeout(200); const y = await p.evaluate(() => pageYOffset); assert.ok(y > 0, 'precisa rolar'); let c = await cobre(); assert.equal(c.ate, y); assert.ok(c.alto >= 62); assert.equal(c.cor, 'rgb(6, 45, 86)', 'na altura da capa, azul');
+  await p.evaluate(() => window.sobra(290)); await p.waitForTimeout(200); c = await cobre(); assert.equal(c.ate, await p.evaluate(() => pageYOffset)); assert.equal(c.cor, 'rgb(255, 255, 255)', 'na altura da folha, branco');
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(120); assert.equal(await cobre(), null, 'quando a pessoa rola a página, nada fica coberto');
+  await p.evaluate(() => window.sobra(372)); await p.waitForTimeout(200); assert.ok(await cobre()); await p.evaluate(() => window.sobra(699)); await p.waitForTimeout(200); assert.equal(await cobre(), null, 'com o teclado fechado, nada fica coberto');
+});
 teste('no Android, o teclado que troca de letras para números não deixa a página rolada', async ({ abrir }) => {
   // o aviso do espaço visível chega antes de a janela mudar de tamanho, e não se repete
   const p = await abrir({ teclado: true, tamanho: { width: 360, height: 675 } }), avisa = (h) => p.evaluate((x) => { visualViewport.height = x; visualViewport.dispatchEvent(new Event('resize')); }, h);
