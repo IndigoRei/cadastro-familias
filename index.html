@@ -1018,7 +1018,7 @@ let passos = 0, chegou = 0;
 const vv = window.visualViewport; let sobra = 0, cheia = 0, largura = 0, rolada = 0; // a altura que o teclado aberto deixa (0: fechado) e a da tela sem ele
 const topo = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // o lugar na página, sem contar o movimento de quem ainda está chegando
 function mostraCampo(calma) { // calma: a página só se mexe se precisar
-  const a = document.activeElement; if (!sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
+  const a = document.activeElement; if (dela || !sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
   const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0, quer = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
   const textos = [[topo(ficha), ficha.offsetHeight, capa.offsetHeight], [topo(gente), gente.offsetHeight, topo(gente) + gente.offsetHeight]];
   $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => textos.push([r.top + t, r.height, r.bottom + t])); });
@@ -1030,22 +1030,23 @@ function mostraCampo(calma) { // calma: a página só se mexe se precisar
   casa.classList.toggle('coberta', rolada > 0); casa.style.setProperty('--rolada', rolada + 'px'); casa.style.setProperty('--tampa', rolada > capa.offsetHeight + 14 ? '#fff' : 'var(--azul)');
 }
 // Logo depois do teclado, o navegador ainda rola a página por conta própria: quando ele para, confere se o campo e o Continuar continuam à vista.
-let mexeu = 0, parou = 0;
+let mexeu = 0, parou = 0, dela = false;
 addEventListener('scroll', () => {
   if (Math.abs(window.pageYOffset - rolada) < 4) return;
   casa.classList.remove('coberta'); clearTimeout(parou); if (sobra && Date.now() - mexeu < 1500) parou = setTimeout(() => mostraCampo(true), 120);
 }, { passive: true });
-addEventListener('touchmove', () => { mexeu = 0; }, { passive: true }); // a pessoa está rolando: a página é dela
+// Quem arrasta a página manda nela até tocar em outro campo: no iPhone, a barra do Safari muda de altura no meio da rolagem e parece o teclado se abrindo.
+addEventListener('touchmove', () => { dela = true; }, { passive: true });
 function teclado() {
   if (PC || (vv && vv.scale > 1.05)) return; // zoom com dois dedos não é teclado
   const alto = document.documentElement.clientHeight, h = vv ? Math.min(vv.height, alto) : alto;
   if (innerWidth !== largura) { largura = innerWidth; cheia = 0; }
-  cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta'); mexeu = Date.now();
+  const fechado = !sobra; cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; if (fechado) dela = false; casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta'); mexeu = Date.now();
   if (sobra) casa.style.setProperty('--alt', sobra + 'px'); else casa.style.removeProperty('--alt');
   cabe(); mostraCampo();
 }
 function ir(n, sent, guarda) {
-  fica(); chegou = Date.now();
+  fica(); chegou = Date.now(); dela = false;
   const g0 = atual() && pagina.firstChild ? atual().g : '', h0 = folha.offsetHeight, de = ficha.getBoundingClientRect();
   const velho = g0 && !calmo.matches && pagina.animate && pagina.cloneNode(true);
   pos = n; vez = Math.max(vez, pos); const q = atual(), troca = q.g !== g0;
@@ -1176,7 +1177,7 @@ const fica = () => { clearTimeout(espera); espera = 0; }, jaVai = (ms) => { fica
 // Num toque duplo, o segundo toque cairia numa resposta da pergunta (ou da grade da data) que acabou de chegar.
 const cedo = () => Date.now() - chegou < 350;
 const vibra = () => { if (navigator.vibrate) navigator.vibrate(8); };
-pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); mexeu = Date.now(); if (sobra) setTimeout(() => mostraCampo(true), 60); }); // de um campo a outro, o teclado não avisa
+pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); mexeu = Date.now(); dela = false; if (sobra) setTimeout(() => mostraCampo(true), 60); }); // de um campo a outro, o teclado não avisa
 pagina.addEventListener('input', (e) => { if (e.target.dataset.k) digitou(e.target); });
 pagina.addEventListener('submit', (e) => { e.preventDefault(); if (!cedo()) seguir(); });
 pagina.addEventListener('change', (e) => { if (e.target.dataset.arq) { receber(+e.target.dataset.arq, e.target.files); e.target.value = ''; } });

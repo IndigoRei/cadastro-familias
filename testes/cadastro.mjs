@@ -450,6 +450,16 @@ teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que 
   }
   const p = await abrir({ teclado: true }); await comecar(p); await p.evaluate(() => { visualViewport.scale = 2; window.sobra(332, 100); }); assert.equal(await p.evaluate(() => document.querySelector('#casa').style.getPropertyValue('--alt')), '', 'zoom com dois dedos não é teclado');
 });
+teste('com o teclado aberto, quem arrasta a página não é puxado de volta ao campo', async ({ abrir }) => {
+  // no iPhone, a barra do Safari muda de altura enquanto a página rola, e cada mudança parecia o teclado se abrindo (iPhone 16 virtual, 30/12/2026)
+  const p = await abrir({ teclado: true, tamanho: { width: 393, height: 659 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }), y = () => p.evaluate(() => Math.round(pageYOffset)); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
+  await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finNome"]').focus(); await p.evaluate(() => window.sobra(436)); await p.waitForTimeout(250); const campo = await y();
+  const arrasta = (ate) => p.evaluate((v) => { const e = document.querySelector('#folha'); ['touchstart', 'touchmove', 'touchend'].forEach((n) => { e.dispatchEvent(new Event(n, { bubbles: true })); if (n === 'touchmove') scrollTo(0, v); }); }, ate);
+  await arrasta(campo + 180); const foi = await y(); assert.ok(foi > campo + 100, `a página não rolou: ${foi}`); await p.waitForTimeout(200);
+  for (const h of [407, 436]) { await p.evaluate((v) => window.sobra(v), h); await p.waitForTimeout(200); } assert.equal(await y(), foi, 'puxou de volta');
+  await p.locator('[data-k="finEmail"]').focus(); await p.waitForTimeout(300); const r = await p.evaluate(NA_TELA); assert.ok(r.campo[0] >= 0 && r.botao <= 437, 'num campo novo, a página volta a mostrar o campo e o Continuar: ' + JSON.stringify(r));
+  await arrasta(0); await p.evaluate(() => window.sobra(659)); await p.evaluate(() => window.sobra(436)); await p.waitForTimeout(250); const s = await p.evaluate(NA_TELA); assert.ok(s.campo[0] >= 0 && s.botao <= 437, 'o teclado fechou e abriu: a página mostra o campo: ' + JSON.stringify(s));
+});
 teste('com o teclado do iPhone aberto numa pergunta comprida, vai até o campo', async ({ abrir }) => {
   const p = await abrir({ teclado: true, tamanho: { width: 390, height: 664 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
   await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finEmail"]').focus(); await p.evaluate(() => window.sobra(374, 0)); await p.waitForTimeout(200); const r = await p.evaluate(NA_TELA); assert.ok(r.rolou > 100 && r.campo[0] > 60 && r.botao <= 375, JSON.stringify(r));
@@ -462,7 +472,7 @@ teste('no iPhone de 2025 em diante, o que rolou com o teclado aberto não aparec
   await p.evaluate(() => window.sobra(290)); await p.waitForTimeout(200); c = await cobre(); assert.equal(c.ate, await p.evaluate(() => pageYOffset)); assert.equal(c.cor, 'rgb(255, 255, 255)', 'na altura da folha, branco');
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); assert.ok((await cobre()).ate > 0, 'se foi o navegador que rolou sozinho, a página volta ao lugar');
   await p.evaluate(() => { dispatchEvent(new Event('touchmove')); scrollTo(0, 0); }); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => pageYOffset), 0, 'quando é a pessoa que rola, a página é dela'); assert.equal(await cobre(), null);
-  await p.evaluate(() => window.sobra(372)); await p.waitForTimeout(200); assert.ok(await cobre()); await p.evaluate(() => window.sobra(699)); await p.waitForTimeout(200); assert.equal(await cobre(), null, 'com o teclado fechado, nada fica coberto');
+  await p.locator('[data-k="respRg"]').focus(); await p.waitForTimeout(200); assert.ok(await cobre(), 'num campo novo, a página volta a mandar'); await p.evaluate(() => window.sobra(699)); await p.waitForTimeout(200); assert.equal(await cobre(), null, 'com o teclado fechado, nada fica coberto');
 });
 teste('no Android, o teclado que troca de letras para números não deixa a página rolada', async ({ abrir }) => {
   // o aviso do espaço visível chega antes de a janela mudar de tamanho, e não se repete
