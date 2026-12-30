@@ -53,10 +53,10 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
   const hoje = await mede(false), antes = await mede(true); assert.ok(antes.espiral >= 180, `a espiral do fim ficou com ${antes.espiral}`); delete hoje.espiral; delete antes.espiral;
   for (const [k, n] of Object.entries(hoje)) assert.ok(Math.abs(antes[k] - n) <= 1, `${k}: ${antes[k]} no lugar de ${n}`);
 });
-teste('no alto, puxar a página para baixo não recarrega; rolada, ela volta a ter o elástico', async ({ abrir }) => {
-  // com o elástico no alto, o Safari recarrega a página e as respostas que não ficam guardadas se perdem; sem ele no resto, o iPhone SE não conta o primeiro toque depois de rolar até o fim
-  const p = await abrir({ tamanho: { width: 375, height: 480 } }), fica = (como) => p.waitForFunction((x) => getComputedStyle(document.documentElement).overscrollBehaviorY === x, como, { timeout: 20000 });
-  await fica('none'); await p.evaluate(() => scrollTo(0, 40)); await p.waitForFunction(() => window.pageYOffset > 1); await fica('auto'); await p.evaluate(() => scrollTo(0, 0)); await fica('none');
+teste('puxar a página para baixo não recarrega, nem com ela rolada', async ({ abrir }) => {
+  // recarregar apaga o que não fica guardado (CPF, RG, saúde e laudos); ligar o elástico só com a página rolada fez o iPhone 18 Pro recarregar sozinho, com o teclado aberto
+  const p = await abrir({ tamanho: { width: 375, height: 480 } }), como = () => p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY); assert.equal(await como(), 'none');
+  await p.evaluate(() => scrollTo(0, 40)); await p.waitForFunction(() => window.pageYOffset > 1); await p.waitForTimeout(400); assert.equal(await como(), 'none');
 });
 teste('na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios da espiral', async ({ abrir }) => {
   // as alturas são as que sobram nos aparelhos de verdade, com as barras do navegador

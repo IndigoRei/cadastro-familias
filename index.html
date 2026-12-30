@@ -29,8 +29,7 @@
 --sai:cubic-bezier(.23,1,.32,1);--gaveta:cubic-bezier(.32,.72,0,1);--meio:cubic-bezier(.77,0,.175,1);--tela:100vh}
 @supports(height:100dvh){:root{--tela:100dvh}}
 *{box-sizing:border-box}
-html{background:var(--azul);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-.no-alto{overscroll-behavior:none}
+html{background:var(--azul);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{margin:0;color-scheme:light;font:16px/1.5 'Atkinson Hyperlegible Next',system-ui,sans-serif;color:var(--azul);background:var(--azul);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -1038,10 +1037,6 @@ addEventListener('scroll', () => {
   if (Math.abs(window.pageYOffset - rolada) < 4) return;
   casa.classList.remove('coberta'); clearTimeout(parou); if (sobra && Date.now() - mexeu < 1500) parou = setTimeout(() => mostraCampo(true), 120);
 }, { passive: true });
-// Parada no alto, puxar a página para baixo não recarrega (o Safari apagaria o que não fica guardado). Rolada, o elástico volta: sem ele, o iPhone
-// pequeno gasta o primeiro toque depois de rolar até o fim, e o Continuar não responde.
-let quieta = 0; const noAlto = () => { const r = document.documentElement.classList; clearTimeout(quieta); if (window.pageYOffset > 1) r.remove('no-alto'); else quieta = setTimeout(() => r.add('no-alto'), 200); };
-addEventListener('scroll', noAlto, { passive: true }); noAlto();
 // Quem arrasta a página manda nela até tocar em outro campo: no iPhone, a barra do Safari muda de altura no meio da rolagem e parece o teclado se abrindo.
 addEventListener('touchmove', () => { dela = true; }, { passive: true });
 function teclado() {
