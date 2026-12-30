@@ -46,7 +46,7 @@ svg{flex:none;display:block}
 
 /* ---------- a capa, que vira a ficha ---------- */
 .casa{position:relative;display:flex;flex-direction:column;min-height:var(--alt,var(--tela));max-width:560px;margin:0 auto;overflow:hidden;overflow:clip;background:var(--azul)}
-.capa{position:relative;flex:1 1 0;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 22px;color:#fff;container:capa/size}
+.capa{position:relative;flex:1 1 0;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 22px;color:#fff}
 .logo{position:absolute;top:22px;left:20px;width:200px;height:auto;transition:opacity .2s}
 /* a espiral se acende conforme as respostas: --luz vai de 0 a 1 */
 .espiral{position:absolute;top:-76px;right:-76px;width:232px;height:232px;--de:108deg;--arco:210deg;--luz:0;transition:--luz .9s var(--sai),--arco .9s var(--meio),opacity .3s}
@@ -101,14 +101,38 @@ svg{flex:none;display:block}
 .familia .txt{flex:none;padding:0 2px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:4px}
 .ficha .novo{display:flex;margin-top:4px}
 .confere .familia:last-child{margin-bottom:36px}
-.confere .capa{container-type:normal;flex:none;padding-top:112px}
+.confere .capa{flex:none;padding-top:112px}
 .familia i,.rostos i{text-shadow:none}
 .ft,.fs,.fn,.fn small,.ff{transition:font-size .34s var(--gaveta)}
-@container capa (min-height:340px){.maos{display:flex}.ff:has(~.maos){display:none}}
-@container capa (min-height:430px){.maos{margin-top:20px}.maos i{width:50px;height:50px;margin-bottom:9px}.maos small{display:block}.ft{font-size:42px}.fs{font-size:19px}.fn{margin:18px 0 11px;font-size:88px}.fn small{font-size:27px}.fn b.longa{font-size:46px}.ff{font-size:19px}.ft.vazio::before{width:232px;height:49px}.fs.vazio::before{height:26px}.fn.vazio::before{width:112px;height:80px}.fn.vazio.alvo::after{height:56px}.rostos i{width:72px;height:72px;font-size:22px}}
-@container capa (max-height:292px){.logo{opacity:0}}
-@container capa (max-height:208px){.ft{font-size:25px}.fs{margin-top:2px;font-size:15px}.fn{margin:6px 0 4px;font-size:44px}.fn small{font-size:18px}.fn.vazio::before{width:62px;height:38px}.fn.vazio.alvo::after{height:26px}.ff{font-size:16px}.rostos{margin:8px 0 4px}.rostos i{width:46px;height:46px;font-size:15px}}
-@container capa (max-height:158px){.fs,.ff{display:none}.fn{font-size:36px}}
+/* o que cabe na capa depende da altura que sobra para ela: as classes c- vêm do código (cabe) */
+.c-icones .maos{display:flex}
+.c-icones .vira-icone{display:none}
+.c-alta .maos{margin-top:20px}
+.c-alta .maos i{width:50px;height:50px;margin-bottom:9px}
+.c-alta .maos small{display:block}
+.c-alta .ft{font-size:42px}
+.c-alta .fs{font-size:19px}
+.c-alta .fn{margin:18px 0 11px;font-size:88px}
+.c-alta .fn small{font-size:27px}
+.c-alta .fn b.longa{font-size:46px}
+.c-alta .ff{font-size:19px}
+.c-alta .ft.vazio::before{width:232px;height:49px}
+.c-alta .fs.vazio::before{height:26px}
+.c-alta .fn.vazio::before{width:112px;height:80px}
+.c-alta .fn.vazio.alvo::after{height:56px}
+.c-alta .rostos i{width:72px;height:72px;font-size:22px}
+.c-sem-logo .logo{opacity:0}
+.c-baixa .ft{font-size:25px}
+.c-baixa .fs{margin-top:2px;font-size:15px}
+.c-baixa .fn{margin:6px 0 4px;font-size:44px}
+.c-baixa .fn small{font-size:18px}
+.c-baixa .fn.vazio::before{width:62px;height:38px}
+.c-baixa .fn.vazio.alvo::after{height:26px}
+.c-baixa .ff{font-size:16px}
+.c-baixa .rostos{margin:8px 0 4px}
+.c-baixa .rostos i{width:46px;height:46px;font-size:15px}
+.c-minima .fs,.c-minima .ff{display:none}
+.c-minima .fn{font-size:36px}
 
 /* ---------- a folha ---------- */
 .folha{position:relative;z-index:2;padding:14px 20px calc(12px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:#fff;box-shadow:0 18vh 0 #fff,0 36vh 0 #fff}
@@ -277,7 +301,7 @@ svg{flex:none;display:block}
 .fim p{margin:10px auto 0;max-width:24em;font-size:18px;line-height:1.5;color:rgba(255,255,255,.88);text-wrap:balance}
 .fim .rostos{justify-content:center;margin:22px 0 0}
 .acabou{--lado:clamp(140px,var(--tela) - 400px,300px)}
-.acabou .capa{min-height:var(--tela);justify-content:center;align-items:center;padding:92px 28px 24px;container-type:normal}
+.acabou .capa{min-height:var(--tela);justify-content:center;align-items:center;padding:92px 28px 24px}
 .acabou .ficha{display:none}
 .acabou .folha{position:absolute;left:0;right:0;bottom:0;visibility:hidden;pointer-events:none}
 .acabou .espiral{position:relative;top:auto;right:auto;flex:none;width:var(--lado);height:var(--lado);margin:0 0 clamp(20px,var(--tela) - 640px,78px);--arco:360deg;--de:0deg}
@@ -287,7 +311,7 @@ svg{flex:none;display:block}
 
 /* ---------- só no computador ---------- */
 .pc .casa{display:grid;grid-template-columns:minmax(430px,38vw) minmax(0,1fr);max-width:none;height:var(--tela);min-height:0}
-.pc .capa{min-height:0;justify-content:flex-start;padding:clamp(120px,19.5vh,210px) 40px 0 64px;container-type:normal}
+.pc .capa{min-height:0;justify-content:flex-start;padding:clamp(120px,19.5vh,210px) 40px 0 64px}
 .pc .logo{top:40px;left:64px;width:232px;opacity:1!important}
 .pc .espiral{top:auto;right:-150px;bottom:-216px;width:600px;height:600px;--de:206deg;--arco:226deg}
 .pc .ft{font-size:54px;line-height:1.08}
@@ -667,7 +691,7 @@ const tamanho = (b) => (b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',')
 function laudos(i) {
   const f = E.f[i];
   return `<div data-campo="f.${i}.arquivos"><div class="arqs" data-arqs="${i}">${f.arquivos.map((a, j) => `<div class="arq">${ic(IC.folha, 20)}<span>${esc(a.nome)}</span><small>${tamanho(a.bytes)}</small><button type="button" aria-label="Tirar ${esc(a.nome)}" data-tira="${i}.${j}">${ic(XIS, 18)}</button></div>`).join('')}
-    <label class="manso ${PC ? 'solta' : ''} ${f.preparando ? 'preparando' : ''}" data-solta="${i}"><input class="escondido" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/*" data-arq="${i}" aria-label="Juntar laudos">${f.preparando ? '<span class="gira"></span>Preparando...' : ic(IC.clipe) + (PC ? '<span>Arrastem os laudos para cá <small>ou cliquem para escolher</small></span>' : f.arquivos.length ? 'Juntar outro' : 'Juntar arquivo')}</label></div><span class="msg" role="alert"></span></div>`;
+    <label class="manso ${PC ? 'solta' : ''} ${f.preparando ? 'preparando' : ''}" data-solta="${i}"><input class="escondido" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/*" data-arq="${i}" aria-label="Juntar laudos" ${f.preparando ? 'disabled' : ''}>${f.preparando ? '<span class="gira"></span>Preparando...' : ic(IC.clipe) + (PC ? '<span>Arrastem os laudos para cá <small>ou cliquem para escolher</small></span>' : f.arquivos.length ? 'Juntar outro' : 'Juntar arquivo')}</label></div><span class="msg" role="alert"></span></div>`;
 }
 const cpf = { mascara: 'cpf', modo: 'numeric', ph: '000.000.000-00', max: 14 }, tel = { mascara: 'tel', tipo: 'tel', modo: 'tel', ph: '(61) 9 0000-0000', max: 20 }, mail = { tipo: 'email', modo: 'email' };
 const com = (a, b) => Object.assign({}, a, b);
@@ -829,11 +853,10 @@ function alvo() {
 }
 function pintarFicha(nova) {
   const q = daFicha(), tipo = q.familia ? 'familia' : q.rostos ? 'rostos' : 'ficha', fim = !!atual().fim;
-  casa.classList.toggle('confere', !PC && fim);
   if (nova || !ficha.firstChild || tipo !== antes.tipo || fim !== antes.fim) {
     const maos = [['cracha', 'CPF e RG', 'de vocês'], ['sorriso', 'CPF da criança', 'se já tiver'], ['folha', 'Laudos', 'se houver']].map((x) => `<div><i>${ic(IC[x[0]], 24, 1.9)}</i>${x[1]}<small>${x[2]}</small></div>`).join('');
     ficha.innerHTML = { familia: `<h1 class="ft"></h1><div class="familia"></div>${fim && E.n < MAX_FILHOS ? `<button type="button" class="txt novo" data-mais>${ic(MAIS, 20)}Cadastrar mais um filho</button>` : ''}`,
-      rostos: '<h1 class="ft"></h1><div class="rostos"></div><p class="ff"></p>', ficha: `<h1 class="ft"></h1><p class="fs"></p><p class="fn"></p><p class="ff"></p>${q.mao ? `<div class="maos">${maos}</div>` : ''}` }[tipo];
+      rostos: '<h1 class="ft"></h1><div class="rostos"></div><p class="ff"></p>', ficha: `<h1 class="ft"></h1><p class="fs"></p><p class="fn"></p><p class="ff ${q.mao ? 'vira-icone' : ''}"></p>${q.mao ? `<div class="maos">${maos}</div>` : ''}` }[tipo];
     antes = { tipo, fim };
   }
   capa.classList.toggle('muitos', PC && !!q.familia && q.familia.length > (innerHeight < 800 ? 2 : 4));
@@ -909,6 +932,13 @@ function pintarSelo(nome) {
   anima(selo.lastElementChild, [{ opacity: 0, transform: 'scale(.7) rotate(18deg)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 90, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
 }
 
+// O que cabe na capa, conforme a altura que sobra para ela.
+function cabe() {
+  const h = PC || casa.matches('.confere,.acabou') ? 300 : capa.clientHeight - 22;
+  [['c-icones', h >= 340], ['c-alta', h >= 430], ['c-sem-logo', h <= 292], ['c-baixa', h <= 208], ['c-minima', h <= 158]].forEach((x) => capa.classList.toggle(x[0], x[1]));
+  casa.classList.toggle('curta', capa.offsetHeight < 159);
+}
+
 /* ---------- trocar de pergunta ---------- */
 const botao = (q) => (typeof q.b === 'function' ? q.b() : q.b);
 const rotulo = (q, b) => (q.fim ? ic(IC.envia, 20) + b : typeof b === 'string' && b !== 'Continuar' ? b : 'Continuar' + ic(IC.seta, 20));
@@ -934,7 +964,7 @@ function ir(n, sent, guarda) {
   if (q.laudos != null) E.f[q.laudos].viuLaudos = true;
   if (guarda === 'nova') passos++;
   if (guarda) history[guarda === 'nova' ? 'pushState' : 'replaceState']({ pergunta: q.id, passos }, '');
-  pagina.innerHTML = mostra(q); pintarSelo(q.ic); pintarGente(); pintarFicha(troca);
+  pagina.innerHTML = mostra(q); pintarSelo(q.ic); pintarGente(); casa.classList.toggle('confere', !PC && !!q.fim); cabe(); pintarFicha(troca);
   $$('textarea', pagina).forEach(ajusta); if (PC) folha.scrollTop = 0; else scrollTo(0, 0);
   if (troca && sent > 0 && /^[fr]/.test(g0) && L.some((x) => x.g === g0)) voa(g0, de);
   if (velho) {
@@ -965,7 +995,7 @@ function irPara(g) {
   if (emEnvio) return;
   const conferindo = !!atual().fim; montar();
   const n = g === 'c' && (mudando || vez >= L.length - 1) ? L.length - 1 : L.findIndex((q) => q.g === g); if (n < 0) return;
-  mudando = conferindo && g !== 'c'; casaData = 'nascDia'; ir(n, n < pos ? -1 : 1, 'nova');
+  mudando = (conferindo || mudando) && g !== 'c'; casaData = 'nascDia'; ir(n, n < pos ? -1 : 1, 'nova');
 }
 // O Voltar do celular (e o da página) leva à pergunta anterior.
 addEventListener('popstate', (e) => {
@@ -991,7 +1021,8 @@ function marcaErro(e, m) {
   $$('input,textarea,select', e).forEach((x) => { if (texto) { x.setAttribute('aria-invalid', 'true'); if (s && s.id) x.setAttribute('aria-describedby', s.id); } else { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); } });
 }
 function conferir() {
-  if (E.endereco === 'busca' && $('#endereco', pagina)) return false; // o endereço ainda está vindo; em 6 segundos os campos abrem de qualquer jeito
+  $$('[data-k]', pagina).forEach((c) => { if (c.value && c.value !== pega(c.dataset.k)) digitou(c); }); // o preenchimento automático de alguns aparelhos não avisa
+  if ($('#endereco', pagina) && vale('cep')) { buscaCep(); if (E.endereco === 'busca') return false; } // o endereço ainda está vindo; em 6 segundos os campos abrem de qualquer jeito
   let primeiro; const faltam = [];
   $$('[data-obr]', pagina).forEach((e) => { if (e.closest('[hidden]')) return; const m = problema(e.dataset.campo); marcaErro(e, m); if (m) { faltam.push(ultimo(e.dataset.campo)); if (m.email) emailsMantidos[m.email] = true; if (!primeiro) primeiro = e; } });
   if (!primeiro) return true;
@@ -1148,7 +1179,7 @@ function pintaEndereco(foco) {
   if (foco) { const i = $(`[data-k="${foco}"]`, pagina); if (i) i.focus({ preventScroll: PC }); }
 }
 function buscaCep() {
-  const c = digitos(E.cep); if (c === ultimoCep) return;
+  const c = digitos(E.cep); if (c === ultimoCep && E.endereco) return;
   clearTimeout(relogioCep); E.naoAchou = false; ultimoCep = c.length === 8 ? c : '';
   if (c.length !== 8) { if (E.endereco) { E.endereco = ''; pintaEndereco(); } return; }
   E.endereco = 'busca'; pintaEndereco();
@@ -1188,11 +1219,11 @@ function preparar(a) {
 const somaAnexos = () => E.f.reduce((s, f) => s + f.arquivos.reduce((t, a) => t + a.bytes, 0), 0);
 function receber(i, lista) {
   const f = E.f[i], erros = []; let novos = Array.from(lista || []); if (!novos.length) return;
-  if (f.arquivos.length + novos.length > MAX_ARQS) { erros.push(`No máximo ${MAX_ARQS} arquivos por aprendiz.`); novos = novos.slice(0, MAX_ARQS - f.arquivos.length); }
+  const demais = `No máximo ${MAX_ARQS} arquivos por aprendiz.`; if (f.arquivos.length + novos.length > MAX_ARQS) { erros.push(demais); novos = novos.slice(0, MAX_ARQS - f.arquivos.length); }
   f.preparando++; pintaArqs(i, '');
   Promise.all(novos.map((a) => preparar(a).then((ok) => ({ ok }), (e) => ({ erro: e.message })))).then((prontos) => {
     f.preparando--;
-    prontos.forEach((r) => { if (r.erro) erros.push(r.erro); else if (somaAnexos() + r.ok.bytes > MAX_MB_TOTAL * 1048576) erros.push(`Os anexos somados passam de ${MAX_MB_TOTAL} MB.`); else f.arquivos.push(r.ok); });
+    prontos.forEach((r) => { if (r.erro) erros.push(r.erro); else if (f.arquivos.length >= MAX_ARQS) { if (!erros.includes(demais)) erros.push(demais); } else if (somaAnexos() + r.ok.bytes > MAX_MB_TOTAL * 1048576) erros.push(`Os anexos somados passam de ${MAX_MB_TOTAL} MB.`); else f.arquivos.push(r.ok); });
     pintaArqs(E.f.indexOf(f), erros.join(' '));
   });
 }
@@ -1310,6 +1341,8 @@ function acabar(nome) {
 }
 
 /* ---------- começo ---------- */
+// Onde não há "dvh" (iPhone até 2022), 100vh passa por baixo da barra do navegador: a altura vem daqui.
+if (!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) { const altura = () => document.documentElement.style.setProperty('--tela', innerHeight + 'px'); altura(); addEventListener('resize', altura); }
 pagina.innerHTML = ''; restaurar(); montar(); history.scrollRestoration = 'manual'; document.documentElement.classList.toggle('pc', PC); ir(0, 1, 'mesma');
 if (!calmo.matches) { espiral.style.transition = 'none'; espiral.style.setProperty('--luz', 0); espiral.getBoundingClientRect(); espiral.style.transition = `--luz 1.5s ${SAI} .1s`; espiral.style.setProperty('--luz', 1); setTimeout(() => { espiral.style.transition = ''; }, 1700); }
 if (!PC) anima(folha, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 520, delay: 120, easing: GAVETA, fill: 'backwards' });
@@ -1319,7 +1352,7 @@ const mudouTamanho = () => {
   vez = 0; L.forEach((q, i) => { if (q.g === ate) vez = i; }); pagina.innerHTML = ficha.innerHTML = ''; antes = {}; ir(Math.max(0, L.findIndex((q) => q.g === g)), 1, 'mesma');
 };
 if (larga.addEventListener) larga.addEventListener('change', mudouTamanho); else larga.addListener(mudouTamanho);
-if (window.ResizeObserver) new ResizeObserver(() => casa.classList.toggle('curta', capa.offsetHeight < 159)).observe(capa);
+if (window.ResizeObserver) new ResizeObserver(cabe).observe(capa);
 const vv = window.visualViewport; // com o teclado aberto, a folha fica à vista
 if (vv) vv.addEventListener('resize', () => { if (PC) return; if (vv.height < innerHeight - 120) casa.style.setProperty('--alt', vv.height + 'px'); else casa.style.removeProperty('--alt'); });
 // Acorda o servidor enquanto a família preenche, para o envio ser rápido.

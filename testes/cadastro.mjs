@@ -28,6 +28,11 @@ for (const tela of ['celular', 'computador']) teste(`com as animações, do come
   assert.equal(await p.locator('.voa').count(), 0); assert.equal(await p.locator('form').count(), 1, 'a pergunta que saiu não fica na página'); assert.ok(await p.locator('#espiral.cheia').count());
 });
 
+teste('num navegador de 2020, do começo ao fim, com a altura certa da tela', async ({ abrir }) => {
+  const p = await abrir({ antigo: true, tamanho: { width: 375, height: 553 } }); assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tela')), '553px');
+  await t.noCelular(p, DOIS); await t.envia(p); await t.fim(p); assert.equal(p.envios.length, 1); await p.setViewportSize({ width: 375, height: 620 }); await p.waitForTimeout(100); assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--tela')), '620px');
+});
+
 /* ---------- um caminho curto até cada pergunta ---------- */
 const HEITOR = UM.filhos[0], { chega, seguir, escreve, escolhe, marca } = t;
 const comecar = async (p, n = 1) => { await p.toca(`#pagina .bola[data-v="${n}"]`); await chega(p, p.cel ? 'Como se chama a criança?' : 'Quem vem?'); };
@@ -135,6 +140,10 @@ teste('e-mail: o final trocado vira sugestão, e na segunda vez vale o que a fam
   await p.toca('.erro .msg button'); assert.equal(await p.valor('respEmail'), 'renata@gmail.com'); assert.deepEqual(await p.erro(), []);
   await escreve(p, 'respEmail', 'renata@hotmial.com'); await seguir(p); assert.equal((await p.erro()).length, 1); await seguir(p); await chega(p, 'E os seus documentos?');
 });
+teste('campo preenchido pelo aparelho sem avisar a página também vale', async ({ abrir }) => {
+  const p = await ateOContato(abrir); await p.evaluate(() => { document.querySelector('[data-k="respTelefone"]').value = '61981234567'; document.querySelector('[data-k="respEmail"]').value = 'renata@exemplo.com'; }); await seguir(p); await chega(p, 'E os seus documentos?');
+  await p.toca('[data-volta]'); await chega(p, 'Como falamos'); assert.equal(await p.valor('respTelefone'), '(61) 98123-4567');
+});
 teste('e-mail: o final completa com um toque', async ({ abrir }) => {
   const p = await ateOContato(abrir); await escreve(p, 'respEmail', 're'); assert.equal(await p.locator('.dica button:visible').count(), 0); await escreve(p, 'respEmail', 'renata@h');
   assert.deepEqual(await p.locator('.dica button:visible').allInnerTexts(), ['@hotmail.com']); await p.toca('.dica button'); assert.equal(await p.valor('respEmail'), 'renata@hotmail.com'); assert.equal(await p.locator('.dica button:visible').count(), 0);
@@ -147,6 +156,10 @@ teste('CEP: achou o endereço, e "Corrigir" abre os campos com o que veio', asyn
   await escreve(p, 'cep', '70358010'); await p.locator('.lugar').waitFor(); assert.match(await p.locator('.lugar').innerText(), /SQS 102 Bloco A\s+Asa Sul, Brasília\/DF/); assert.equal(await p.ondeEsta(), 'numero');
   await p.toca('[data-corrige]'); assert.equal(await p.valor('logradouro'), 'SQS 102 Bloco A'); assert.equal(await p.valor('uf'), 'DF'); await escreve(p, 'logradouro', 'SQS 103 Bloco B'); await escreve(p, 'numero', '7'); await seguir(p); await chega(p, 'Quem cuida dos pagamentos?');
   await p.toca('[data-volta]'); await chega(p, 'Onde vocês moram?'); assert.equal(await p.valor('logradouro'), 'SQS 103 Bloco B', 'o que a família corrigiu não volta a ser o do CEP');
+});
+teste('depois de apagar tudo, o mesmo CEP, preenchido de uma vez pelo celular, é buscado de novo', async ({ abrir }) => {
+  const p = await abrir({ rascunho: RASCUNHO() }); await p.toca('[data-limpa]'); await comecar(p); await t.criancaNoCelular(p, HEITOR, 0); await t.familiaNoCelular(p, UM, 'documentos'); await chega(p, 'Só mais dois'); await escolhe(p, 'respEstadoCivil', 'Outro'); await seguir(p);
+  await chega(p, 'Onde vocês moram?'); await p.locator('[data-k="cep"]').fill('70358010'); await p.locator('.lugar').waitFor({ timeout: 2000 });
 });
 teste('CEP de cidade pequena: traz a cidade e pede o resto', async ({ abrir }) => {
   const p = await ateACasa(abrir); await escreve(p, 'cep', '73850000'); await p.locator('[data-k="logradouro"]').waitFor(); assert.equal(await p.valor('cidade'), 'Cristalina'); assert.equal(await p.valor('uf'), 'GO'); assert.equal(await p.ondeEsta(), 'logradouro');
@@ -180,6 +193,14 @@ teste('laudos: tipo errado, grande demais, mais de cinco e tirar', async ({ abri
   await poe([{ name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('nada') }]); await p.waitForTimeout(300); assert.match(await msg(), /^Não conseguimos abrir "foto\.heic"\. Envie em PDF ou JPG/);
   await poe([1, 2, 3, 4, 5, 6].map((n) => pdf(`l${n}.pdf`))); await p.locator('.arq').nth(4).waitFor(); assert.equal(await p.locator('.arq').count(), 5); assert.equal(await msg(), 'No máximo 5 arquivos por aprendiz.'); assert.match(await p.locator('.ambar').innerText(), /Continuar/);
   await p.toca('[data-tira="0.0"]'); assert.equal(await p.locator('.arq').count(), 4); assert.match(await p.locator('.arq').first().innerText(), /l2\.pdf/);
+});
+teste('laudos: enquanto prepara uns, os próximos não se perdem nem passam de cinco', async ({ abrir }) => {
+  const p = await ateOsLaudos(abrir), pdf = (n) => ({ name: `l${n}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await p.evaluate(() => { const le = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (a) { setTimeout(() => le.call(this, a), 700); }; });
+  await p.locator('input[data-arq="0"]').setInputFiles([1, 2, 3, 4].map(pdf)); assert.ok(await p.locator('input[data-arq="0"]').isDisabled(), 'a galeria não abre de novo no meio');
+  // no computador dá para arrastar mais enquanto os primeiros carregam
+  await p.evaluate(() => { const d = new DataTransfer(); [5, 6, 7].forEach((n) => d.items.add(new File(['%PDF'], `l${n}.pdf`, { type: 'application/pdf' }))); document.querySelector('[data-solta]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d })); });
+  await p.waitForTimeout(1600); assert.equal(await p.locator('.arq').count(), 5); assert.equal(await p.locator('#pagina .erro .msg').innerText(), 'No máximo 5 arquivos por aprendiz.'); assert.equal(await p.locator('input[data-arq="0"]').isDisabled(), false);
 });
 teste('laudos: os anexos somados não passam de 25 MB', async ({ abrir }) => {
   const p = await ateOsLaudos(abrir);
@@ -266,6 +287,10 @@ teste('a criança a mais, ainda sem nome, sai com um toque', async ({ abrir }) =
 teste('na conferência, "Mudar" vai à pessoa e volta para lá', async ({ abrir }) => {
   const p = await abrir({ tela: 'computador' }); await inteiro(p, DOIS); await p.toca('.familia [data-vai="f1"]'); await chega(p, 'Quem vem?'); assert.equal(await p.valor('f.1.nome'), 'Heitor Furtado'); await escreve(p, 'f.1.escola', 'Escola Nova'); await seguir(p); await chega(p, 'O que devemos saber'); await seguir(p); await chega(p, 'Tudo certo?');
   await seguir(p); await t.fim(p); assert.equal(p.envios[0].aprendizes[1].escola, 'Escola Nova'); assert.equal(p.envios[0].aprendizes[0].arquivos.length, 2);
+});
+teste('mudando uma pessoa e depois outra, volta para a conferência', async ({ abrir }) => {
+  const p = await abrir({ tela: 'computador' }); await inteiro(p); await p.toca('.familia [data-vai="f0"]'); await chega(p, 'Quem vem?'); await p.toca('.gente [data-vai="r"]'); await chega(p, 'Com quem falamos?'); await escreve(p, 'respNome', 'Renata Prado');
+  await seguir(p); await chega(p, 'Os dados de Renata'); await seguir(p); await chega(p, 'Tudo certo?'); await seguir(p); await t.fim(p); assert.equal(p.envios[0].respNome, 'Renata Prado');
 });
 teste('na conferência, tirar uma criança pergunta antes', async ({ abrir }) => {
   const p = await abrir(); await inteiro(p, { ...UM, filhos: [HEITOR, { ...HEITOR, nome: 'Isadora Furtado', cpf: '' }] }); await p.toca('.familia [data-vai="f0"]'); await chega(p, 'Como se chama'); await p.toca('[data-sai="0"]'); assert.equal(await p.locator('.tirar p').innerText(), 'Tirar Heitor do cadastro?');

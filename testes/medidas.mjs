@@ -1,12 +1,12 @@
 // Mede as telas em vários tamanhos, com nomes compridos, vazias, com aviso de erro e preenchidas: nada encosta, nada passa da
-// largura, todo toque tem 44 px e, no computador, o Continuar fica à vista. Uso: node testes/medidas.mjs [webkit] [390x664]
+// largura, todo toque tem 42 px ou mais (36 nos dias, em telas de 320) e, no computador, o Continuar fica à vista. Uso: node testes/medidas.mjs [webkit] [390x664]
 import * as t from './base.mjs';
 import { FAMILIAS } from './familias.mjs';
 
 const args = process.argv.slice(2), motor = args[0] === 'webkit' ? args.shift() : 'chromium', so = args[0];
 const DOIS = FAMILIAS['dois filhos, tudo "Sim", laudos e o segundo contato paga'], [a, b] = DOIS.filhos;
 const QUATRO = { ...DOIS, filhos: [a, b, { ...b, nome: 'Isabella Vasconcelos Cavalcanti', cpf: '' }, { ...a, nome: 'Lis Furtado', arquivos: [] }] };
-const TELAS = [['celular', 360, 640], ['celular', 390, 440], ['celular', 390, 664], ['celular', 390, 844], ['celular', 430, 932], ['celular', 820, 1180], ['computador', 1024, 768], ['computador', 1280, 720], ['computador', 1366, 650], ['computador', 1440, 900], ['computador', 1920, 1080]];
+const TELAS = [['celular', 320, 568], ['celular', 360, 640], ['celular', 390, 440], ['celular', 390, 664], ['celular', 390, 844], ['celular', 430, 932], ['celular', 820, 1180], ['computador', 1024, 768], ['computador', 1280, 720], ['computador', 1366, 650], ['computador', 1440, 900], ['computador', 1920, 1080]];
 const ruins = new Map(); let telas = 0;
 
 const mede = (pc) => {
@@ -20,7 +20,7 @@ const mede = (pc) => {
     const anda = document.createTreeWalker(document.querySelector('#casa'), NodeFilter.SHOW_TEXT);
     while (anda.nextNode()) { const n = anda.currentNode; if (!n.data.trim() || n.parentElement.closest('.gente,#selo,svg')) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width && cruza(r, 3)) ruim.push(`selo em cima de "${n.data.trim().slice(0, 28)}"`); }
   }
-  for (const e of document.querySelectorAll('#casa button,#casa a,#casa .manso,#casa select')) { const r = e.getBoundingClientRect(); if (aparece(e) && r.height < 41.5 && !e.closest('.links') && !(pc && e.closest('.dica'))) ruim.push(`toque baixo: ${texto(e)} ${Math.round(r.height)}`); }
+  for (const e of document.querySelectorAll('#casa button,#casa a,#casa .manso,#casa select')) { const r = e.getBoundingClientRect(); if (aparece(e) && r.height < (innerWidth < 340 ? 36 : 41.5) && !e.closest('.links') && !(pc && e.closest('.dica'))) ruim.push(`toque baixo: ${texto(e)} ${Math.round(r.height)}`); }
   // texto cortado ou para fora do lugar dele
   for (const e of document.querySelectorAll('#casa .pil,#casa .bola,#casa .metas button,#casa .rot,#casa .txt,#casa .manso,#casa .ambar,#casa .gente span,#casa .pq,#casa .ap,#casa .msg,#casa .ft,#casa .ff,#casa .lugar,#casa .quem button,#casa .aceite')) if (aparece(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') ruim.push(`texto cortado: ${e.className.trim()} "${texto(e)}" ${e.scrollWidth} em ${e.clientWidth}`);
   const caixa = document.querySelector(pc ? '.cartao' : '#folha').getBoundingClientRect(); for (const e of document.querySelectorAll('#pagina button,#pagina input:not([type=file]),#pagina textarea,#pagina select')) { const r = e.getBoundingClientRect(); if (aparece(e) && !e.matches('.txt') && (r.left < caixa.left - 1 || r.right > caixa.right + 1)) ruim.push(`fora da folha: ${texto(e) || e.dataset.k}`); }
@@ -40,7 +40,7 @@ for (const [tela, width, height] of TELAS) for (const F of [FAMILIAS['um filho, 
     return h;
   };
   const seguir = p.toca; p.toca = async (s) => { if (s.includes('.ambar') && visto) await olha(visto + ' (cheia)'); return seguir(s); };
-  try { await olha('começo'); await (p.cel ? t.noCelular : t.noComputador)(p, F); await t.envia(p); await t.fim(p); telas++; const fim = await p.evaluate(() => { const r = [...document.querySelector('.fim').children].map((e) => e.getBoundingClientRect()); return { alto: r[0].top, baixo: r[r.length - 1].bottom, h: innerHeight, l: Math.max(...r.map((x) => x.right)), w: innerWidth }; }); if (height > 500 && (fim.baixo > fim.h + 1 || fim.l > fim.w)) ruins.set('o fim passou da tela', [...(ruins.get('o fim passou da tela') || []), `${width}x${height}, ${F.filhos.length} ${Math.round(fim.baixo - fim.h)} px`]); }
+  try { await olha('começo'); await (p.cel ? t.noCelular : t.noComputador)(p, F); await t.envia(p); await t.fim(p); telas++; const fim = await p.evaluate(() => { const r = [...document.querySelector('.fim').children].map((e) => e.getBoundingClientRect()); return { alto: r[0].top, baixo: r[r.length - 1].bottom, h: innerHeight, l: Math.max(...r.map((x) => x.right)), w: innerWidth }; }); if (height > 500 && width > 330 && (fim.baixo > fim.h + 1 || fim.l > fim.w)) ruins.set('o fim passou da tela', [...(ruins.get('o fim passou da tela') || []), `${width}x${height}, ${F.filhos.length} ${Math.round(fim.baixo - fim.h)} px`]); }
   catch (e) { ruins.set('PAROU: ' + e.message.split('\n')[0], [`${width}x${height}, ${F.filhos.length} filho(s)`]); await p.screenshot({ path: `/tmp/parou-${width}x${height}.png` }); }
   await p.context().close();
 }

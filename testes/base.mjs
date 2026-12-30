@@ -31,12 +31,12 @@ export async function preparar(motor = 'chromium') {
   const casa = `http://127.0.0.1:${servidor.address().port}/`;
   const navegador = await playwright[motor].launch();
 
-  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações
-  async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento } = {}) {
+  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham
+  async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento, antigo } = {}) {
     const cel = tela === 'celular';
     const contexto = await navegador.newContext({
       viewport: tamanho || (cel ? { width: 390, height: 844 } : { width: 1440, height: 900 }), deviceScaleFactor: cel ? 2 : 1,
-      hasTouch: cel, isMobile: cel, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: movimento ? 'no-preference' : 'reduce', javaScriptEnabled: !semJs,
+      hasTouch: cel, isMobile: cel, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: movimento || antigo ? 'no-preference' : 'reduce', javaScriptEnabled: !semJs,
     });
     const p = await contexto.newPage();
     Object.assign(p, { cel, envios: [], avisos: [], fora: [], erros: [], casa });
@@ -57,6 +57,10 @@ export async function preparar(motor = 'chromium') {
       return rota.abort();
     });
     if (rascunho) await contexto.addInitScript((r) => { if (!sessionStorage.posto) { sessionStorage.posto = 1; localStorage.setItem('indigo-cadastro-familias-v1', r); } }, JSON.stringify(rascunho));
+    if (antigo) await contexto.addInitScript(() => {
+      delete window.ResizeObserver; delete Element.prototype.animate; delete HTMLElement.prototype.inert; delete Array.prototype.at; delete String.prototype.replaceAll; delete Object.hasOwn; delete window.structuredClone;
+      Object.defineProperty(window, 'visualViewport', { value: undefined }); CSS.supports = () => false; const antes = window.matchMedia; window.matchMedia = (q) => { const m = antes.call(window, q); return { matches: m.matches, media: q, addListener: (f) => m.addEventListener('change', f) }; };
+    });
     if (relogio) await p.clock.install();
     await p.goto(casa);
     await p.waitForTimeout(250);
