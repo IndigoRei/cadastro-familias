@@ -2,6 +2,7 @@
 // Todos fazem o mesmo: abrir um endereço, tocar, arrastar, escrever com o teclado e fotografar. Coordenadas na unidade do aparelho.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 
 export const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -9,15 +10,17 @@ const roda = (c, a, o = {}) => execFileSync(c, a, { encoding: 'utf8', maxBuffer:
 
 export async function iphone() {
   const id = process.env.UDID, base = 'http://127.0.0.1:4723';
-  const pede = async (m, p, b) => {
-    const r = await fetch(base + p, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b), signal: AbortSignal.timeout(900000) }), j = await r.json();
-    if (j.value && j.value.error) throw new Error(`${p.replace(/^\/session\/[^/]+/, '')}: ${j.value.message}`);
-    return j.value;
-  };
+  // http puro: o fetch desiste em 5 minutos, e o primeiro toque num iPhone espera o robô da Apple ser compilado
+  const pede = (m, p, b) => new Promise((ok, falha) => {
+    const d = b ? JSON.stringify(b) : '', q = http.request(base + p, { method: m, headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(d) } }, (r) => {
+      const l = []; r.on('data', (x) => l.push(x)); r.on('end', () => { let j; try { j = JSON.parse(Buffer.concat(l)); } catch { return falha(new Error(p + ': resposta estranha')); } if (j.value && j.value.error) falha(new Error(`${p.replace(/^\/session\/[^/]+/, '')}: ${j.value.message}`)); else ok(j.value); });
+    });
+    q.on('error', falha); q.end(d);
+  });
   const s = await pede('POST', '/session', { capabilities: { alwaysMatch: {
     platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': id, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:noReset': true, 'appium:shouldTerminateApp': false,
     'appium:newCommandTimeout': 900, 'appium:wdaLaunchTimeout': 800000, 'appium:wdaConnectionTimeout': 800000, 'appium:simulatorStartupTimeout': 600000, 'appium:connectHardwareKeyboard': false, 'appium:forceSimulatorSoftwareKeyboardPresence': true,
-    'appium:waitForIdleTimeout': 0, 'appium:waitForQuiescence': false, 'appium:showXcodeLog': true,
+    'appium:waitForIdleTimeout': 0, 'appium:waitForQuiescence': false, 'appium:isHeadless': true,
   } } });
   const S = '/session/' + s.sessionId, faz = (nome, args) => pede('POST', S + '/execute/sync', { script: 'mobile: ' + nome, args: [args] });
   const wda = async (m, p, b) => { const r = await fetch('http://127.0.0.1:8100' + p, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.message); return j; };
@@ -54,7 +57,15 @@ export async function android() {
     teclado: async () => (/mInputShown=true/.test(sh('dumpsys input_method')) ? {} : null),
     teclas: async () => ({}),
     arvore: async () => { sh('uiautomator dump /sdcard/tela.xml'); return sh('cat /sdcard/tela.xml'); },
-    foto: (f) => { fs.writeFileSync(f + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 60000 })); if (spawnSync('convert', [f + '.png', '-resize', 'x1200>', '-quality', '86', f]).status === 0) fs.unlinkSync(f + '.png'); },
+    foto: (f) => { fs.writeFileSync(f, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 60000 })); },
+    // um aviso do próprio Chrome por cima da página (notificações, senha, tradução): responde que não
+    dispensa: async () => {
+      sh('uiautomator dump /sdcard/tela.xml'); const x = sh('cat /sdcard/tela.xml');
+      for (const t of ['Não', 'Agora não', 'Não, obrigado', 'Nunca', 'Dispensar', 'Fechar', 'No thanks', 'Not now']) {
+        const m = x.match(new RegExp(`(?:text|content-desc)="${t}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m && !/localhost|webview/i.test(m[0])) { sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`); return t; }
+      }
+      return '';
+    },
     fechar: async () => {}, sh,
   };
 }

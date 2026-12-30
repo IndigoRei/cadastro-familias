@@ -69,7 +69,6 @@ jobs:
           if [ "${{ matrix.a.escuro }}" = true ]; then xcrun simctl ui "$UDID" appearance dark; fi
           if [ -n "${{ matrix.a.letra }}" ]; then xcrun simctl ui "$UDID" content_size "${{ matrix.a.letra }}" || true; fi
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
-          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
       - name: Preparar o Appium
         run: |
           npm install --global --no-fund --no-audit appium@4 > saida/appium-instala.log 2>&1 || { tail -30 saida/appium-instala.log; exit 1; }
@@ -134,6 +133,7 @@ jobs:
           # o Chrome abre direto na página, sem as telas de boas-vindas
           adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell chmod 644 /data/local/tmp/chrome-command-line
           adb shell am set-debug-app --persistent com.android.chrome
+          adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1 || true
           sleep 25; adb shell input keyevent 82; adb shell input keyevent 4
           echo "::notice::Android $(adb shell getprop ro.build.version.release | tr -d '\r'), Chrome $(adb shell dumpsys package com.android.chrome | sed -n 's/.*versionName=//p' | sed -n 1p | tr -d '\r'), $(adb shell getprop persist.sys.locale | tr -d '\r'), $(adb shell wm size | tr '\n' ' ')$(adb shell wm density | tr '\n' ' ')"
       - name: Preencher o cadastro

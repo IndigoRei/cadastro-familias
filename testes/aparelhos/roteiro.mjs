@@ -15,7 +15,7 @@ let onde = 'abrir', nf = 0;
 
 diz('ligando o aparelho'); const ap = await aparelhos[qual]();
 const grava = () => fs.writeFileSync(path.join(saida, 'resultado.json'), JSON.stringify({ aparelho: process.env.APARELHO || qual, familia: titulo, defeitos, notas, passos }, null, 1));
-const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.replace(/[^\w.-]/g, '')}.jpg`; await ap.foto(path.join(saida, f)); return f; };
+const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.replace(/[^\w.-]/g, '')}.${qual === 'android' ? 'png' : 'jpg'}`; await ap.foto(path.join(saida, f)); return f; };
 
 /* ---------- medir ---------- */
 const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left-v.offsetLeft,y:r.top-v.offsetTop,w:r.width,h:r.height}}
@@ -29,6 +29,7 @@ async function calibra() {
     await ap.toca(x, y); await pausa(500);
     const u = await js('__ap.ultimo()');
     if (u && u.n > antes) { ox = x - u.x * k; oy = y - u.y * k; diz(`a página começa em ${ox.toFixed(1)}, ${oy.toFixed(1)} (tela ${ap.tela.width}x${ap.tela.height}, página ${m.iw}x${m.ih}, dpr ${m.dpr})`); return; }
+    if (i === 1 && ap.dispensa) diz('aviso do navegador: ' + ((await ap.dispensa()) || 'nenhum'));
   }
   throw new Error('os toques não chegam à página');
 }
