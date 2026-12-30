@@ -1443,8 +1443,9 @@ function acabar(nome) {
 
 // Navegador de antes de 2021 não conhece o espaço entre os itens de uma linha (gap com flex): a página o põe em margem.
 let comMargem = [];
-function vaos() {
-  comMargem.forEach((n) => { n.style.margin = ''; }); comMargem = [];
+function vaos(mudou) {
+  if (!mudou.some((m) => m.type === 'childList' || m.oldValue !== m.target.getAttribute(m.attributeName))) return; // tirar a classe que não está lá também avisa, e isso acontece a cada rolagem
+  const estava = window.pageYOffset, naFolha = folha.scrollTop; comMargem.forEach((n) => { n.style.margin = ''; }); comMargem = [];
   $$('*', casa).forEach((e) => {
     const s = getComputedStyle(e), x = parseFloat(s.columnGap) || 0, y = parseFloat(s.rowGap) || 0; if (!/flex/.test(s.display) || !(x || y)) return;
     const itens = Array.from(e.childNodes).filter((n) => (n.nodeType === 3 ? n.data.trim() : n.nodeType === 1 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).position !== 'absolute'));
@@ -1456,13 +1457,14 @@ function vaos() {
       else { const meio = s.justifyContent === 'center'; n.style.marginLeft = meio ? x / 2 + 'px' : ''; n.style.marginRight = (meio ? x / 2 : itens[i + 1] ? x : 0) + 'px'; n.style.marginBottom = y + 'px'; }
     });
   });
+  if (window.pageYOffset !== estava) scrollTo(0, estava); if (folha.scrollTop !== naFolha) folha.scrollTop = naFolha; // sem as margens, a página encolheu por um instante e o Safari antigo voltou a rolagem
 }
 
 /* ---------- começo ---------- */
 // Onde não há "dvh" (iPhone até 2022), 100vh passa por baixo da barra do navegador: a altura vem daqui.
 if (!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) { const altura = () => document.documentElement.style.setProperty('--tela', innerHeight + 'px'); altura(); addEventListener('resize', altura); }
 { const d = document.createElement('div'); d.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px'; d.innerHTML = '<i></i><i></i>'; document.body.append(d);
-  if (d.offsetHeight < 9) { casa.classList.add('sem-vao'); new MutationObserver(vaos).observe(casa, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } d.remove(); }
+  if (d.offsetHeight < 9) { casa.classList.add('sem-vao'); new MutationObserver(vaos).observe(casa, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden'] }); } d.remove(); }
 pagina.innerHTML = ''; restaurar(); montar(); history.scrollRestoration = 'manual'; document.documentElement.classList.toggle('pc', PC); ir(0, 1, 'mesma');
 luz = 0; luzVai = -1; acende(1, 1500);
 if (!PC) anima(folha, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 520, delay: 120, easing: GAVETA, fill: 'backwards' });

@@ -56,7 +56,7 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
 teste('na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios da espiral', async ({ abrir }) => {
   // as alturas são as que sobram nos aparelhos de verdade, com as barras do navegador
   for (const [width, height, linhas, letra, movimento] of [[393, 659, 2], [393, 659, 2, '', true], [412, 790, 1, '', true], [390, 664, 2], [375, 553, 2], [360, 512, 2], [360, 560, 2], [360, 672, 2], [412, 790, 1], [393, 699, 1], [390, 844, 2], [320, 480, 2], [360, 656, 3, '130%'], [393, 659, 3, '160%']]) {
-    const p = await abrir({ tamanho: { width, height }, movimento }); if (movimento) await p.waitForTimeout(1500); if (letra) { await p.addStyleTag({ content: `html,body{-webkit-text-size-adjust:${letra}!important}` }); await p.setViewportSize({ width, height: height + 1 }); } await p.waitForTimeout(150); // letra: a letra grande que a pessoa escolheu no aparelho
+    const p = await abrir({ tamanho: { width, height }, movimento }); if (movimento) await p.waitForTimeout(1500); if (letra && !(await p.evaluate(() => CSS.supports('-webkit-text-size-adjust', '130%')))) { await p.context().close(); continue; } if (letra) { await p.addStyleTag({ content: `html,body{-webkit-text-size-adjust:${letra}!important}` }); await p.setViewportSize({ width, height: height + 1 }); } await p.waitForTimeout(150); // letra: a letra grande que a pessoa escolheu no aparelho
     const m = await p.evaluate(() => { const c = (q) => document.querySelector(q).getBoundingClientRect(), e = c('#espiral'), l = c('.logo'), g = document.createRange(), r = e.width / 2; g.selectNodeContents(document.querySelector('.ft')); const t = [...g.getClientRects()];
       return { linhas: t.length, folga: Math.round(Math.min(...t.map((b) => Math.hypot(Math.max(0, e.left + r - b.right), Math.max(0, b.top + 7 - e.top - r)))) - r), logo: +getComputedStyle(document.querySelector('.logo')).opacity ? Math.round(t[0].top - l.bottom) : 99, alto: Math.round(t[0].top), espiral: Math.round(e.left - l.right) }; });
     assert.ok(m.folga >= (width < 360 ? -16 : 0), `${width}x${height}: o texto entra ${-m.folga} px nos raios`); assert.equal(m.linhas, linhas, `${width}x${height}: ${m.linhas} linhas`); assert.ok(m.logo >= 6 && m.alto >= (letra ? 4 : 6), `${width}x${height}: ${JSON.stringify(m)}`); assert.equal(await p.evaluate(() => new Set([...document.querySelectorAll('.quatro .bola')].map((e) => e.offsetTop)).size), 1, `${width}x${height}: o 4 desceu de linha`); assert.ok(m.espiral >= 8 || width < 360, `${width}x${height}: a logo encosta na espiral (${m.espiral})`); await p.context().close();
@@ -450,6 +450,13 @@ teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que 
   }
   const p = await abrir({ teclado: true }); await comecar(p); await p.evaluate(() => { visualViewport.scale = 2; window.sobra(332, 100); }); assert.equal(await p.evaluate(() => document.querySelector('#casa').style.getPropertyValue('--alt')), '', 'zoom com dois dedos não é teclado');
 });
+teste('num navegador de 2019, quem rola a página até o fim fica no fim', async ({ abrir }) => {
+  // refazer os vãos juntava as três pessoas numa linha só por um instante: a página encolhia, e o Safari antigo voltava a rolagem, com o Continuar fora do alcance
+  const r = RASCUNHO({ aprendizes: semCpf() }); Object.assign(r.familia, { respNome: 'João Guilherme Cavalcanti', temSegundo: true, c2Nome: 'Ana Beatriz Cavalcanti', c2Parentesco: 'Mãe', c2Telefone: '(61) 99111-2222' });
+  const p = await abrir({ antigo: true, tamanho: { width: 375, height: 553 }, rascunho: r }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
+  await escolhe(p, 'finQuem', 'Segundo contato'); await p.waitForTimeout(400); await p.evaluate(() => scrollTo(0, 1e5)); await p.waitForTimeout(500);
+  const m = await p.evaluate(() => [Math.round(window.pageYOffset), document.documentElement.scrollHeight - innerHeight]); assert.ok(m[1] > 150 && Math.abs(m[0] - m[1]) <= 1, `a rolagem parou em ${m[0]} de ${m[1]}`);
+});
 teste('com o teclado aberto, quem arrasta a página não é puxado de volta ao campo', async ({ abrir }) => {
   // no iPhone, a barra do Safari muda de altura enquanto a página rola, e cada mudança parecia o teclado se abrindo (iPhone 16 virtual, 30/12/2026)
   const p = await abrir({ teclado: true, tamanho: { width: 393, height: 659 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }), y = () => p.evaluate(() => Math.round(pageYOffset)); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
@@ -485,10 +492,11 @@ teste('no Android, o teclado que troca de letras para números não deixa a pág
 /* ---------- a página em si ---------- */
 teste('a espiral acende aos poucos, sem o recurso que derruba o Chrome 133', async ({ abrir }) => {
   // animar uma variável registrada com @property fechava a aba no meio do cadastro (Android 16 virtual, 30/12/2026)
-  const p = await abrir({ movimento: true, tamanho: { width: 390, height: 844 } }), luz = () => p.evaluate(() => +document.querySelector('#espiral').style.getPropertyValue('--luz'));
   assert.ok(!/@property|registerProperty/.test(fs.readFileSync(path.join(t.RAIZ, 'index.html'), 'utf8').replace(/\/\/.*/g, '')));
-  const cedo = await luz(); assert.ok(cedo < 0.95, `ao abrir, já estava em ${cedo}`); await p.waitForTimeout(1700); assert.equal(await luz(), 1);
-  await comecar(p); await p.waitForTimeout(250); const meio = await luz(); await p.waitForTimeout(1000); const fica = await luz(); assert.ok(meio > fica && meio < 1, `de 1 a ${fica}, passando por ${meio}`); assert.ok(fica > 0.09 && fica < 0.3);
+  const p = await abrir({ movimento: true, tamanho: { width: 390, height: 844 } }), luz = () => p.evaluate(() => +document.querySelector('#espiral').style.getPropertyValue('--luz')), chegou = (de, ate) => p.waitForFunction(([a, b]) => { const v = +document.querySelector('#espiral').style.getPropertyValue('--luz'); return v >= a && v <= b; }, [de, ate], { timeout: 12000 }); // o Safari daqui demora a pintar os primeiros quadros
+  const cedo = await luz(); assert.ok(cedo < 0.95, `ao abrir, já estava em ${cedo}`); await chegou(1, 1);
+  await p.evaluate(() => { const e = document.querySelector('#espiral'); window.__luz = []; new MutationObserver(() => window.__luz.push(+e.style.getPropertyValue('--luz'))).observe(e, { attributes: true, attributeFilter: ['style'] }); });
+  await comecar(p); await chegou(0.09, 0.3); await p.waitForTimeout(1200); const fica = await luz(), passou = await p.evaluate(() => window.__luz); assert.ok(fica > 0.09 && fica < 0.3, `ficou em ${fica}`); assert.ok(passou.some((v) => v < 0.95 && v > fica + 0.02), `foi de 1 a ${fica} de uma vez: ${passou}`);
   const calma = await abrir(); assert.equal(await calma.evaluate(() => +document.querySelector('#espiral').style.getPropertyValue('--luz')), 1, 'com menos movimento, chega de uma vez');
 });
 teste('sem JavaScript, mostra o WhatsApp da Índigo', async ({ abrir }) => { const p = await abrir({ semJs: true }); assert.match(await p.locator('.reserva').innerText(), /\(61\) 99603-8293/); assert.ok(await p.locator('.reserva a').isVisible()); });
