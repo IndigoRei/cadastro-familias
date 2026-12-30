@@ -24,6 +24,7 @@ const mede = (sel) => js(MEDE(sel));
 let ox = 0, oy = 0, aberta = 0; // onde a página começa na tela do aparelho, e a altura dela com a barra do navegador à vista
 
 async function calibra() {
+  if (qual === 'iphone') diz('aviso do navegador: ' + ((await ap.dispensa()) || 'nenhum'));
   for (let i = 0; i < 12; i++) {
     const m = await mede('#capa'), antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, k = ap.k(m.dpr), x = ap.tela.width * 0.3, y = ap.tela.height * (0.24 + 0.02 * i);
     await ap.toca(x, y); await pausa(500);
@@ -42,13 +43,13 @@ async function toca(sel) {
     const k = ap.k(m.dpr), cy = m.e.y + m.e.h / 2, cx = m.e.x + m.e.w / 2;
     if (cy < 24 || cy > m.alto - 22) {
       const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5; nota(`rolou ${Math.round(anda)} para alcançar ${sel}`);
-      await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
+      await js(`window.__sel='';0`); await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
     }
     await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
     await ap.toca(x, y);
     let u; for (let i = 0; i < 12; i++) { u = await js('__ap.ultimo()'); if (u && u.n > antes) break; await pausa(120); }
-    if (u && u.n > antes) { if (u.certo) return; oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
-    nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); await pausa(500);
+    if (u && u.n > antes) { if (u.certo) { await js(`window.__sel='';0`); return; } oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
+    nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); if (ap.dispensa) await ap.dispensa(); await pausa(500);
   }
   throw new Error('não consegui tocar em ' + sel);
 }

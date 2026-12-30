@@ -62,18 +62,22 @@ jobs:
           # nenhum teste pode chegar ao servidor de verdade
           echo "127.0.0.1 script.google.com script.googleusercontent.com viacep.com.br" | sudo tee -a /etc/hosts > /dev/null
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          # o idioma entra antes de ligar; se o iPhone não o guardar, entra depois, e liga de novo
+          idioma() { "$@" "$G" AppleLanguages -array pt-BR en-US; "$@" "$G" AppleLocale pt_BR; "$@" "$G" AppleKeyboards -array "pt_BR@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji"; }
+          P="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"; mkdir -p "$P"; G="$P/.GlobalPreferences"; idioma defaults write
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
           S="xcrun simctl spawn $UDID defaults write"
-          $S -g AppleLanguages -array pt-BR en-US; $S -g AppleLocale pt_BR; $S -g AppleKeyboards -array "pt_BR@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji"
           for c in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction KeyboardDidShowProductivityTutorial KeyboardDidShowInternationalInfoAlert; do $S com.apple.keyboard.preferences $c -bool true; $S com.apple.Preferences $c -bool true; done
           if [ "${{ matrix.a.escuro }}" = true ]; then xcrun simctl ui "$UDID" appearance dark; fi
           if [ -n "${{ matrix.a.letra }}" ]; then xcrun simctl ui "$UDID" content_size "${{ matrix.a.letra }}" || true; fi
-          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+          if ! xcrun simctl spawn "$UDID" defaults read -g AppleKeyboards 2> /dev/null | grep -q pt_BR; then G=-g; idioma $S; xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null; echo "::notice::o idioma entrou na segunda ligada"; fi
       - name: Preparar o Appium
         run: |
           npm install --global --no-fund --no-audit appium@4 > saida/appium-instala.log 2>&1 || { tail -30 saida/appium-instala.log; exit 1; }
           appium driver install xcuitest >> saida/appium-instala.log 2>&1 || { tail -30 saida/appium-instala.log; exit 1; }
-          nohup appium --log-timestamp --log saida/appium.log > /dev/null 2>&1 &
+          # o robô da Apple já compilado poupa de 6 a 15 minutos por iPhone
+          if appium driver run xcuitest download-wda-sim --outdir="$PWD/robo" >> saida/appium-instala.log 2>&1 && [ -d robo/WebDriverAgentRunner-Runner.app ]; then echo "WDA=$PWD/robo/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"; else tail -5 saida/appium-instala.log; echo "::notice::robô da Apple compilado na hora"; fi
+          nohup appium --log-timestamp --log saida/appium.log --keep-alive-timeout 2400 > /dev/null 2>&1 &
           for i in $(seq 1 60); do curl -s http://127.0.0.1:4723/status > /dev/null && break; sleep 1; done
       - name: Preencher o cadastro
         timeout-minutes: 45
@@ -119,22 +123,27 @@ jobs:
           echo no | "$SDK/avdmanager" create avd -n teste -k "$IMAGEM" -d pixel_7 --force > saida/avdmanager.log 2>&1
           sed -i '/hw.keyboard/d' "$ANDROID_AVD_HOME/teste.avd/config.ini"; echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/teste.avd/config.ini"
           adb start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd teste -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale pt-BR -partition-size 2048 -memory 4096 -cores 4 > saida/emulador.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd teste -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -partition-size 2048 -memory 4096 -cores 4 > saida/emulador.log 2>&1 &
           timeout 300 adb wait-for-device || { tail -40 saida/emulador.log; exit 1; }
           ligado() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
           for i in $(seq 1 120); do ligado && break; sleep 5; done
           ligado || { tail -40 saida/emulador.log; echo "::error::o Android não ligou"; exit 1; }
-          adb root > /dev/null 2>&1 || true; sleep 3; adb wait-for-device
+          # o português só entra reiniciando o sistema; logo depois disso, os comandos falham por alguns segundos
+          sleep 10; adb root > /dev/null 2>&1 || true; sleep 4; adb wait-for-device
+          adb shell "setprop persist.sys.locale pt-BR; setprop sys.boot_completed 0; setprop ctl.restart zygote"; sleep 15
+          for i in $(seq 1 60); do ligado && break; sleep 4; done; ligado || { echo "::error::o Android não voltou em português"; exit 1; }
+          sleep 20
+          tenta() { for i in $(seq 1 15); do "$@" && return 0; sleep 4; done; return 1; }
           adb shell pm disable-user --user 0 com.google.android.googlesdksetup > /dev/null 2>&1 || true
-          adb shell wm size ${{ matrix.a.tela }}; adb shell wm density ${{ matrix.a.densidade }}
-          if [ -n "${{ matrix.a.letra }}" ]; then adb shell settings put system font_scale "${{ matrix.a.letra }}"; fi
-          if [ "${{ matrix.a.escuro }}" = true ]; then adb shell cmd uimode night yes; fi
-          adb shell settings put secure show_ime_with_hard_keyboard 1
+          tenta adb shell wm size ${{ matrix.a.tela }}; tenta adb shell wm density ${{ matrix.a.densidade }}
+          if [ -n "${{ matrix.a.letra }}" ]; then tenta adb shell settings put system font_scale "${{ matrix.a.letra }}"; fi
+          if [ "${{ matrix.a.escuro }}" = true ]; then tenta adb shell cmd uimode night yes; fi
+          tenta adb shell settings put secure show_ime_with_hard_keyboard 1
           # o Chrome abre direto na página, sem as telas de boas-vindas
           adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell chmod 644 /data/local/tmp/chrome-command-line
-          adb shell am set-debug-app --persistent com.android.chrome
+          tenta adb shell am set-debug-app --persistent com.android.chrome
           adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1 || true
-          sleep 25; adb shell input keyevent 82; adb shell input keyevent 4
+          sleep 15; adb shell input keyevent 82 || true
           echo "::notice::Android $(adb shell getprop ro.build.version.release | tr -d '\r'), Chrome $(adb shell dumpsys package com.android.chrome | sed -n 's/.*versionName=//p' | sed -n 1p | tr -d '\r'), $(adb shell getprop persist.sys.locale | tr -d '\r'), $(adb shell wm size | tr '\n' ' ')$(adb shell wm density | tr '\n' ' ')"
       - name: Preencher o cadastro
         timeout-minutes: 25

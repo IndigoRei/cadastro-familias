@@ -10,7 +10,7 @@ const roda = (c, a, o = {}) => execFileSync(c, a, { encoding: 'utf8', maxBuffer:
 
 export async function iphone() {
   const id = process.env.UDID, base = 'http://127.0.0.1:4723';
-  // http puro: o fetch desiste em 5 minutos, e o primeiro toque num iPhone espera o robô da Apple ser compilado
+  // http puro: o fetch desiste em 5 minutos, e o começo num iPhone pode esperar o robô da Apple ser compilado
   const pede = (m, p, b) => new Promise((ok, falha) => {
     const d = b ? JSON.stringify(b) : '', q = http.request(base + p, { method: m, headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(d) } }, (r) => {
       const l = []; r.on('data', (x) => l.push(x)); r.on('end', () => { let j; try { j = JSON.parse(Buffer.concat(l)); } catch { return falha(new Error(p + ': resposta estranha')); } if (j.value && j.value.error) falha(new Error(`${p.replace(/^\/session\/[^/]+/, '')}: ${j.value.message}`)); else ok(j.value); });
@@ -21,6 +21,7 @@ export async function iphone() {
     platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': id, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:noReset': true, 'appium:shouldTerminateApp': false,
     'appium:newCommandTimeout': 900, 'appium:wdaLaunchTimeout': 800000, 'appium:wdaConnectionTimeout': 800000, 'appium:simulatorStartupTimeout': 600000, 'appium:connectHardwareKeyboard': false, 'appium:forceSimulatorSoftwareKeyboardPresence': true,
     'appium:waitForIdleTimeout': 0, 'appium:waitForQuiescence': false, 'appium:isHeadless': true,
+    ...(process.env.WDA ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': process.env.WDA } : {}), // o robô da Apple já pronto; sem ele, é compilado na hora
   } } });
   const S = '/session/' + s.sessionId, faz = (nome, args) => pede('POST', S + '/execute/sync', { script: 'mobile: ' + nome, args: [args] });
   const wda = async (m, p, b) => { const r = await fetch('http://127.0.0.1:8100' + p, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.message); return j; };
@@ -38,6 +39,8 @@ export async function iphone() {
     // as teclas que aparecem na tela, com o lugar de cada uma, para tocar como uma pessoa
     teclas: async () => { const m = {}; for (const e of await acha('class name', 'XCUIElementTypeKey')) m[await pede('GET', `${S}/element/${e}/attribute/label`)] = await caixa(e); return m; },
     acha, caixa, arvore: () => pede('GET', S + '/source'),
+    // a dica que o Safari mostra na primeira vez, por cima da página
+    dispensa: async () => { for (const e of await acha('accessibility id', 'xmark.circle.fill')) { const r = await caixa(e); await faz('tap', { x: r.x + r.width / 2, y: r.y + r.height / 2 }); await pausa(900); return 'dica do Safari'; } return ''; },
     foto: (f) => { spawnSync('xcrun', ['simctl', 'io', id, 'screenshot', '--type=jpeg', f], { timeout: 60000 }); spawnSync('sips', ['-Z', '1200', f], { timeout: 60000 }); },
     fechar: () => pede('DELETE', S).catch(() => {}),
   };
