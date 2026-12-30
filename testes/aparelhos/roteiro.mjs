@@ -57,7 +57,7 @@ async function toca(sel) {
       if (u.certo) {
         // como uma pessoa: se o toque não virou clique, toca de novo
         let fez = false; for (let i = 0; i < 14 && !(fez = await js('__ap.cliques') > cliques); i++) await pausa(120);
-        await js(`window.__sel='';0`); if (fez) return; nota(`toquei em ${sel} e o aparelho não clicou; toquei de novo`); await pausa(500); continue;
+        await js(`window.__sel='';0`); if (fez) return; nota(`toquei em ${sel} e o aparelho não clicou; toquei de novo`); await diario(30); await pausa(500); continue;
       } oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
     nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); if (ap.dispensa) await ap.dispensa(); await pausa(500);
   }
