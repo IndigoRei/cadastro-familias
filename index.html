@@ -105,6 +105,7 @@ svg{flex:none;display:block}
 .confere .capa{flex:none;padding-top:112px}
 .familia i,.rostos i{text-shadow:none}
 .ft,.fs,.fn,.fn small,.ff{transition:font-size .34s var(--gaveta)}
+.abre *{transition:none} /* na abertura, a letra é medida */
 /* o que cabe na capa depende da altura que sobra para ela: as classes c- vêm do código (cabe) */
 .c-icones .maos{display:flex}
 .c-icones .vira-icone{display:none}
@@ -887,7 +888,7 @@ function pintarFicha(nova) {
       rostos: '<h1 class="ft"></h1><div class="rostos"></div><p class="ff"></p>', ficha: `<h1 class="ft"></h1><p class="fs"></p><p class="fn"></p><p class="ff ${q.mao ? 'vira-icone' : ''}"></p>${q.mao ? `<div class="maos">${maos}</div>` : ''}` }[tipo];
     antes = { tipo, fim };
   }
-  ficha.classList.toggle('adulto', atual().g === 'r');
+  ficha.classList.toggle('adulto', atual().g === 'r'); ficha.classList.toggle('abre', !!q.mao);
   capa.classList.toggle('muitos', PC && !!q.familia && q.familia.length > (innerHeight < 800 ? 2 : 4));
   const onde = alvo();
   const troca = (sel, parte, desenha) => {
@@ -923,7 +924,7 @@ function pintarFicha(nova) {
     });
     while (r.children.length > q.familia.length) r.lastChild.remove();
   }
-  foraDosRaios(); naoCorta(); acende(atual().g === 'i' ? 1 : 0.1 + 0.9 * andamento(), 900);
+  if (q.mao) abertura(); acende(atual().g === 'i' ? 1 : 0.1 + 0.9 * andamento(), 900);
 }
 // A espiral acende aos poucos, quadro a quadro. Não usar @property com transição: fecha a aba no Chrome 133.
 let luz = 0, luzVai = -1, quadro = 0;
@@ -972,26 +973,27 @@ function pintarSelo(nome) {
   anima(selo.lastElementChild, [{ opacity: 0, transform: 'scale(.7) rotate(18deg)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 90, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
 }
 
-// O que cabe na capa, conforme a altura que sobra para ela.
+// O que cabe na capa, conforme a altura que a folha deixa para ela.
+const livre = () => Math.max(casa.matches('.linha') ? 62 : 112, parseFloat(getComputedStyle(casa).minHeight) - folha.offsetHeight);
 function cabe() {
-  capa.style.minHeight = ''; casa.classList.toggle('linha', !!sobra && folha.offsetHeight + 112 > sobra);
-  const h = PC || casa.matches('.confere,.acabou') ? 300 : capa.clientHeight - 22;
-  [['c-icones', h >= 340], ['c-alta', h >= 430], ['c-sem-logo', h <= 292], ['c-baixa', h <= 208], ['c-minima', h <= 158]].forEach((x) => capa.classList.toggle(x[0], x[1]));
-  casa.classList.toggle('curta', capa.offsetHeight < 159); capa.classList.remove('c-duas'); foraDosRaios(); naoCorta();
+  casa.classList.toggle('linha', !!sobra && folha.offsetHeight + 112 > sobra);
+  const h = PC || casa.matches('.confere,.acabou') ? 300 : livre() - 22;
+  [['c-icones', h >= 340], ['c-alta', h >= 430], ['c-sem-logo', h <= 292], ['c-baixa', h <= 208], ['c-minima', h <= 158], ['c-duas', false]].forEach((x) => capa.classList.toggle(x[0], x[1]));
+  casa.classList.toggle('curta', h < 137); abertura();
 }
-// Na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios: a letra diminui ou o texto vira duas linhas.
-function foraDosRaios() {
-  if (PC || atual().g !== 'i' || !$('.maos', ficha)) return;
-  const r = espiral.offsetWidth / 2, x = espiral.offsetLeft + r, y = espiral.offsetTop + r, g = document.createRange(), sobe = () => capa.clientHeight - 22 - ficha.offsetHeight; g.selectNodeContents($('.ft', ficha));
-  const bate = () => Math.hypot(Math.max(0, x - 20 - (g.getClientRects()[0] || { width: 0 }).width), Math.max(0, sobe() + 7 - y)) < r; // 7: o claro em cima da letra
-  if (bate()) capa.classList.remove('c-alta');
-  if (bate()) capa.classList.add('c-duas');
-  if (sobe() < 78) capa.classList.add('c-sem-logo');
-}
-// O texto do alto nunca fica cortado: se não couber (a letra grande do aparelho, um nome comprido), a capa cresce.
-function naoCorta() {
-  capa.style.minHeight = ''; if (PC || casa.matches('.confere,.acabou,.linha')) return;
-  const quer = ficha.offsetHeight + 30; if (quer > capa.clientHeight) capa.style.minHeight = quer + 'px';
+// Na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios da espiral: a letra diminui ou o texto vira duas linhas.
+// Com a letra grande do aparelho, a capa cresce, para nada ficar cortado no alto.
+function abertura() {
+  let cresce = '';
+  if (!PC && $('.maos', ficha) && atual().g === 'i') {
+    const r = espiral.offsetWidth / 2, x = espiral.offsetLeft + r, y = espiral.offsetTop + r, g = document.createRange(), sobe = () => Math.max(3, livre() - 22 - ficha.offsetHeight); g.selectNodeContents($('.ft', ficha));
+    const bate = () => Math.hypot(Math.max(0, x - 20 - (g.getClientRects()[0] || { width: 0 }).width), Math.max(0, sobe() + 7 - y)) < r; // 7: o claro em cima da letra
+    if (bate()) capa.classList.remove('c-alta');
+    if (bate()) capa.classList.add('c-duas');
+    if (sobe() < 78) capa.classList.add('c-sem-logo');
+    if (sobe() < 4) cresce = ficha.offsetHeight + 32 + 'px';
+  }
+  if (capa.style.minHeight !== cresce) capa.style.minHeight = cresce;
 }
 
 /* ---------- trocar de pergunta ---------- */
