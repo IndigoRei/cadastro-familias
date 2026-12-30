@@ -277,7 +277,7 @@ svg{flex:none;display:block}
 .txt{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:0 14px;color:var(--elo);font-size:17px;font-weight:600;transition:transform .14s var(--sai)}
 .novo{justify-self:start;display:flex;align-items:center;gap:8px;padding:0}
 .rodape{display:grid;justify-items:center;margin-top:14px}
-.textos{display:flex;flex-wrap:wrap;justify-content:center}
+.textos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 .envio{text-align:center}
 .enviando .rodape .txt{display:none}
 .enter{display:none}
@@ -953,7 +953,7 @@ function mostra(q) {
   const texto = (dado, icone, t) => `<button type="button" class="txt" ${dado}>${icone}${t}</button>`;
   const tira = E.n > 1 && q.tira != null && (mudando || (q.tira && !limpo(E.f[q.tira].nome)));
   const esquerda = (q.limpa ? texto('data-limpa', '', 'Apagar e começar de novo') : pos ? texto('data-volta', ic(IC.volta, 18, 2.2), 'Voltar') : '') + (tira ? texto(`data-sai="${q.tira}"`, '', 'Tirar do cadastro') : '');
-  const rodape = `<div class="rodape">${PC ? `<span>${esquerda}</span>${ambar ? `<span class="direita">${q.fim || tira || q.limpa ? '' : '<span class="enter"><kbd>Enter</kbd> também avança</span>'}${ambar}</span>` : ''}` : ambar + (esquerda && `<span class="textos">${esquerda}</span>`)}</div>`;
+  const rodape = `<div class="rodape">${PC ? `<span class="textos">${esquerda}</span>${ambar ? `<span class="direita">${q.fim || tira || q.limpa ? '' : '<span class="enter"><kbd>Enter</kbd> também avança</span>'}${ambar}</span>` : ''}` : ambar + (esquerda && `<span class="textos">${esquerda}</span>`)}</div>`;
   const links = q.g === 'i' || q.fim ? '<div class="links"><a href="https://sistema.indigorei.com.br/privacidade" target="_blank" rel="noopener">Política de Privacidade</a><a href="https://sistema.indigorei.com.br/reembolso" target="_blank" rel="noopener">Política de cancelamento e reembolso</a></div>' : '';
   const apoio = !q.ap ? '' : q.trava ? `<div class="ap nota"><i>${ic(IC.cadeado, 20)}</i><p>${q.ap}</p></div>` : `<p class="ap">${q.ap}</p>`;
   const titulo = `<h2 class="pq ${q.h.length > 56 ? 'comprida' : ''}" tabindex="-1">${q.h}</h2>${apoio}`, fim = q.fim ? '<p class="alerta" id="alerta" role="alert" hidden></p>' : '', nota = q.fim ? '<p class="aj envio" id="envio" role="status"></p>' : '';
