@@ -19,8 +19,10 @@ function ponte() {
   addEventListener('unhandledrejection', function (e) { erros.push('promessa: ' + e.reason); });
   addEventListener('touchstart', function (e) {
     var t = e.touches[0], v = window.visualViewport || { offsetTop: 0, offsetLeft: 0 }, a = e.target;
-    ultimo = { n: (ultimo ? ultimo.n : 0) + 1, x: t.clientX - v.offsetLeft, y: t.clientY - v.offsetTop, certo: !!(window.__sel && a.closest && a.closest(window.__sel)), alvo: (a.outerHTML || '').slice(0, 140) };
-  }, { capture: true, passive: true });
+    var certo = !!(window.__sel && a.closest && a.closest(window.__sel));
+    if (window.__sel && !certo) { e.preventDefault(); e.stopImmediatePropagation(); } // o roteiro errou a mira: o toque não pode responder nada
+    ultimo = { n: (ultimo ? ultimo.n : 0) + 1, x: t.clientX - v.offsetLeft, y: t.clientY - v.offsetTop, certo: certo, alvo: (a.outerHTML || '').slice(0, 140) };
+  }, { capture: true, passive: false });
   window.__ap = { ultimo: function () { return ultimo; }, erros: erros };
   function liga() {
     fetch('/ordem').then(function (r) { return r.json(); }).then(function (o) {

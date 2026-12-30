@@ -21,14 +21,14 @@ const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.repl
 const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left-v.offsetLeft,y:r.top-v.offsetTop,w:r.width,h:r.height}}
   var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
 const mede = (sel) => js(MEDE(sel));
-let ox = 0, oy = 0; // onde a página começa na tela do aparelho
+let ox = 0, oy = 0, aberta = 0; // onde a página começa na tela do aparelho, e a altura dela com a barra do navegador à vista
 
 async function calibra() {
   for (let i = 0; i < 12; i++) {
     const m = await mede('#capa'), antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, k = ap.k(m.dpr), x = ap.tela.width * 0.3, y = ap.tela.height * (0.24 + 0.02 * i);
     await ap.toca(x, y); await pausa(500);
     const u = await js('__ap.ultimo()');
-    if (u && u.n > antes) { ox = x - u.x * k; oy = y - u.y * k; diz(`a página começa em ${ox.toFixed(1)}, ${oy.toFixed(1)} (tela ${ap.tela.width}x${ap.tela.height}, página ${m.iw}x${m.ih}, dpr ${m.dpr})`); return; }
+    if (u && u.n > antes) { ox = x - u.x * k; oy = y - u.y * k; aberta = m.ih; diz(`a página começa em ${ox.toFixed(1)}, ${oy.toFixed(1)} (tela ${ap.tela.width}x${ap.tela.height}, página ${m.iw}x${m.ih}, dpr ${m.dpr})`); return; }
     if (i === 1 && ap.dispensa) diz('aviso do navegador: ' + ((await ap.dispensa()) || 'nenhum'));
   }
   throw new Error('os toques não chegam à página');
@@ -44,10 +44,10 @@ async function toca(sel) {
       const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5; nota(`rolou ${Math.round(anda)} para alcançar ${sel}`);
       await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
     }
-    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, x = ox + cx * k, y = oy + cy * k;
+    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
     await ap.toca(x, y);
     let u; for (let i = 0; i < 12; i++) { u = await js('__ap.ultimo()'); if (u && u.n > antes) break; await pausa(120); }
-    if (u && u.n > antes) { if (u.certo) return; oy = y - u.y * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
+    if (u && u.n > antes) { if (u.certo) return; oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
     nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); await pausa(500);
   }
   throw new Error('não consegui tocar em ' + sel);
