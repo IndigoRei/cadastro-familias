@@ -989,24 +989,30 @@ let passos = 0, chegou = 0;
 // onde se veem o campo e o Continuar ou, se não couberem juntos, o campo e a linha depois dele.
 const vv = window.visualViewport; let sobra = 0, cheia = 0, largura = 0, rolada = 0; // a altura que o teclado aberto deixa (0: fechado) e a da tela sem ele
 const topo = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // o lugar na página, sem contar o movimento de quem ainda está chegando
-function mostraCampo() {
+function mostraCampo(calma) { // calma: a página só se mexe se precisar
   const a = document.activeElement; if (!sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
-  const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0;
-  let y = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
+  const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0, quer = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
+  const textos = [[topo(ficha), ficha.offsetHeight, capa.offsetHeight], [topo(gente), gente.offsetHeight, topo(gente) + gente.offsetHeight]];
+  $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => textos.push([r.top + t, r.height, r.bottom + t])); });
   // nenhum texto fica cortado ao meio no alto: some a linha inteira (a beira dela é branca)
-  const foge = (t, alto, ate) => { if (t < y - alto * 0.18 && t + alto > y + alto * 0.18 && ate < c - 3) y = ate; };
-  foge(topo(ficha), ficha.offsetHeight, capa.offsetHeight); foge(topo(gente), gente.offsetHeight, topo(gente) + gente.offsetHeight);
-  $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => foge(r.top + t, r.height, r.bottom + t)); });
-  rolada = Math.max(0, Math.round(y)); scrollTo(0, rolada);
+  const livre = (y) => textos.reduce((n, [t, alto, ate]) => (t < n - alto * 0.18 && t + alto > n + alto * 0.18 && ate < c - 3 ? ate : n), y);
+  const esta = window.pageYOffset, serve = calma && esta >= quer - 10 && esta < c - 7 && livre(esta) === esta;
+  rolada = serve ? Math.round(esta) : Math.max(0, Math.round(livre(quer))); if (!serve) scrollTo(0, rolada);
   // no iPhone de 2025 em diante, a página continua por trás do relógio: o que subiu fica coberto, com a cor do que está no alto
   casa.classList.toggle('coberta', rolada > 0); casa.style.setProperty('--rolada', rolada + 'px'); casa.style.setProperty('--tampa', rolada > capa.offsetHeight + 14 ? '#fff' : 'var(--azul)');
 }
-addEventListener('scroll', () => { if (Math.abs(window.pageYOffset - rolada) > 3) casa.classList.remove('coberta'); }, { passive: true }); // a pessoa rolou: nada fica coberto
+// Logo depois do teclado, o navegador ainda rola a página por conta própria: quando ele para, confere se o campo e o Continuar continuam à vista.
+let mexeu = 0, parou = 0;
+addEventListener('scroll', () => {
+  if (Math.abs(window.pageYOffset - rolada) < 4) return;
+  casa.classList.remove('coberta'); clearTimeout(parou); if (sobra && Date.now() - mexeu < 1500) parou = setTimeout(() => mostraCampo(true), 120);
+}, { passive: true });
+addEventListener('touchmove', () => { mexeu = 0; }, { passive: true }); // a pessoa está rolando: a página é dela
 function teclado() {
   if (PC || (vv && vv.scale > 1.05)) return; // zoom com dois dedos não é teclado
   const alto = document.documentElement.clientHeight, h = vv ? Math.min(vv.height, alto) : alto;
   if (innerWidth !== largura) { largura = innerWidth; cheia = 0; }
-  cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta');
+  cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta'); mexeu = Date.now();
   if (sobra) casa.style.setProperty('--alt', sobra + 'px'); else casa.style.removeProperty('--alt');
   cabe(); mostraCampo();
 }
@@ -1142,7 +1148,7 @@ const fica = () => { clearTimeout(espera); espera = 0; }, jaVai = (ms) => { fica
 // Num toque duplo, o segundo toque cairia numa resposta da pergunta (ou da grade da data) que acabou de chegar.
 const cedo = () => Date.now() - chegou < 350;
 const vibra = () => { if (navigator.vibrate) navigator.vibrate(8); };
-pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); if (sobra) setTimeout(mostraCampo, 60); }); // de um campo a outro, o teclado não avisa
+pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); mexeu = Date.now(); if (sobra) setTimeout(() => mostraCampo(true), 60); }); // de um campo a outro, o teclado não avisa
 pagina.addEventListener('input', (e) => { if (e.target.dataset.k) digitou(e.target); });
 pagina.addEventListener('submit', (e) => { e.preventDefault(); if (!cedo()) seguir(); });
 pagina.addEventListener('change', (e) => { if (e.target.dataset.arq) { receber(+e.target.dataset.arq, e.target.files); e.target.value = ''; } });
@@ -1436,7 +1442,7 @@ const mudouTamanho = () => {
   vez = 0; L.forEach((q, i) => { if (q.g === ate) vez = i; }); pagina.innerHTML = ficha.innerHTML = ''; antes = {}; ir(Math.max(0, L.findIndex((q) => q.g === g)), 1, 'mesma');
 };
 if (larga.addEventListener) larga.addEventListener('change', mudouTamanho); else larga.addListener(mudouTamanho);
-if (window.ResizeObserver) { const r = new ResizeObserver(() => requestAnimationFrame(() => { cabe(); mostraCampo(); })); r.observe(capa); r.observe(folha); }
+if (window.ResizeObserver) { const r = new ResizeObserver(() => requestAnimationFrame(() => { cabe(); mostraCampo(true); })); r.observe(capa); r.observe(folha); }
 teclado(); addEventListener('resize', teclado); if (vv) vv.addEventListener('resize', teclado); // no Android, um avisa antes do outro
 // Acorda o servidor enquanto a família preenche, para o envio ser rápido.
 fetch(URL_SERVIDOR, { credentials: 'omit' }).catch(() => {});

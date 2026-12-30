@@ -442,7 +442,8 @@ teste('no iPhone de 2025 em diante, o que rolou com o teclado aberto não aparec
   const cobre = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('#casa'), '::after'); return c.content === 'none' ? null : { ate: parseFloat(c.top) + parseFloat(c.height), alto: parseFloat(c.height), cor: c.backgroundColor }; });
   await p.evaluate(() => window.sobra(372)); await p.waitForTimeout(200); const y = await p.evaluate(() => pageYOffset); assert.ok(y > 0, 'precisa rolar'); let c = await cobre(); assert.equal(c.ate, y); assert.ok(c.alto >= 62); assert.equal(c.cor, 'rgb(6, 45, 86)', 'na altura da capa, azul');
   await p.evaluate(() => window.sobra(290)); await p.waitForTimeout(200); c = await cobre(); assert.equal(c.ate, await p.evaluate(() => pageYOffset)); assert.equal(c.cor, 'rgb(255, 255, 255)', 'na altura da folha, branco');
-  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(120); assert.equal(await cobre(), null, 'quando a pessoa rola a página, nada fica coberto');
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); assert.ok((await cobre()).ate > 0, 'se foi o navegador que rolou sozinho, a página volta ao lugar');
+  await p.evaluate(() => { dispatchEvent(new Event('touchmove')); scrollTo(0, 0); }); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => pageYOffset), 0, 'quando é a pessoa que rola, a página é dela'); assert.equal(await cobre(), null);
   await p.evaluate(() => window.sobra(372)); await p.waitForTimeout(200); assert.ok(await cobre()); await p.evaluate(() => window.sobra(699)); await p.waitForTimeout(200); assert.equal(await cobre(), null, 'com o teclado fechado, nada fica coberto');
 });
 teste('no Android, o teclado que troca de letras para números não deixa a página rolada', async ({ abrir }) => {

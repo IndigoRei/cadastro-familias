@@ -29,13 +29,15 @@ for (const [aparelho, width, height, letras, numeros] of TELAS) for (const [quem
   await p.exposeBinding('__foco', async (_, modo) => {
     const quer = !modo ? height : /numeric|tel/.test(modo) ? numeros : letras; if (quer === h) return; h = quer;
     if (aparelho === 'iphone') await p.evaluate((x) => window.sobra(x), h); else await p.setViewportSize({ width, height: h });
+    // o navegador também rola por conta própria, depois: o Chrome antigo, para um lugar que calculou antes; o Safari, com o campo no meio
+    if (h < height) await p.evaluate(([x, ios]) => setTimeout(() => { const r = document.activeElement.getBoundingClientRect(); scrollTo(0, ios ? pageYOffset + r.top + r.height / 2 - x / 2 : Math.max(0, pageYOffset - 63)); }, 260), [h, aparelho === 'iphone']);
   });
   await p.evaluate(() => { let vez; const diz = () => { clearTimeout(vez); vez = setTimeout(() => { const a = document.activeElement; window.__foco(a.matches('#pagina input:not([type=file]),#pagina textarea') ? a.inputMode || 'text' : ''); }, 90); }; addEventListener('focusin', diz); addEventListener('focusout', diz); });
   const olha = async (q) => {
     const l = p.locator('#pagina input:not([type=file]):not([tabindex="-1"]):visible,#pagina textarea:visible'), n = await l.count();
     for (let i = 0; i < n; i++) {
       const c = l.nth(i), k = await c.getAttribute('data-k'); if (vistos.has(k)) continue; vistos.add(k); campos++;
-      await c.focus(); await p.waitForTimeout(700);
+      await c.focus(); if (h < height && aparelho === 'iphone') await p.evaluate((x) => setTimeout(() => { const r = document.activeElement.getBoundingClientRect(); scrollTo(0, pageYOffset + r.top + r.height / 2 - x / 2); }, 150), h); await p.waitForTimeout(900);
       if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/${width}x${height}-${quem}-${String(campos).padStart(3, '0')}-${k}.png`, clip: { x: 0, y: 0, width, height: h } });
       for (const r of await p.evaluate(mede, h)) ruins.set(r, [...(ruins.get(r) || []), `${aparelho} ${width}x${height}, ${q}`]);
     }
