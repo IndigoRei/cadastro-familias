@@ -428,6 +428,7 @@ svg{flex:none;display:block}
 @media(max-width:1339px){.pc .tur svg{display:none}}
 @media(max-height:700px){.pc .espiral{bottom:-250px}}
 @media(max-width:380px){.espiral{right:-102px}}
+@media(max-width:340px){.quatro .bola{width:60px;height:60px}}
 @media(max-width:319px){.metas{grid-template-columns:repeat(2,minmax(0,1fr))}.grade5{grid-template-columns:repeat(4,minmax(0,1fr))}.numcomp{grid-template-columns:minmax(0,1fr)}.sete{gap:4px 2px}.ficha .novo{max-width:calc(100% - 76px)}} /* celular com a letra grande */
 @media(hover:hover) and (pointer:fine){.pil:hover:not([aria-checked=true]),.bola:hover:not([aria-checked=true]),.manso:hover:not([aria-checked=true]),.dica button:hover{background:#d8e5ec}.ambar:hover:not(:disabled){background:#eaaa58}.pc .gente button:hover{background:var(--claro)}.aceite:hover:not([aria-checked=true]){background:#f6f9fb}.txt:hover{color:#0f3f70}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}}
@@ -908,7 +909,6 @@ function pintarFicha(nova) {
     if (v && !nova) $$('.digito', e).forEach((d, j) => anima(d, [{ transform: 'translateY(46%)', opacity: 0, filter: 'blur(3px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 420, delay: j * 55, easing: SAI, fill: 'backwards' }));
   });
   const un = $('.un', ficha); if (un && un.textContent !== (q.u || '')) un.textContent = q.u || '';
-  if (q.mao) foraDosRaios();
   if (q.rostos) {
     const r = $('.rostos', ficha), html = q.rostos.map(circulo).join('');
     if (antes.v !== html) { antes.v = html; r.innerHTML = html; $$('i', r).forEach((e, j) => anima(e, [{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 60 * j, easing: SAI, fill: 'backwards' })); }
@@ -923,7 +923,7 @@ function pintarFicha(nova) {
     });
     while (r.children.length > q.familia.length) r.lastChild.remove();
   }
-  acende(atual().g === 'i' ? 1 : 0.1 + 0.9 * andamento(), 900);
+  foraDosRaios(); naoCorta(); acende(atual().g === 'i' ? 1 : 0.1 + 0.9 * andamento(), 900);
 }
 // A espiral acende aos poucos, quadro a quadro. Não usar @property com transição: fecha a aba no Chrome 133.
 let luz = 0, luzVai = -1, quadro = 0;
@@ -974,19 +974,24 @@ function pintarSelo(nome) {
 
 // O que cabe na capa, conforme a altura que sobra para ela.
 function cabe() {
-  casa.classList.toggle('linha', !!sobra && folha.offsetHeight + 112 > sobra);
+  capa.style.minHeight = ''; casa.classList.toggle('linha', !!sobra && folha.offsetHeight + 112 > sobra);
   const h = PC || casa.matches('.confere,.acabou') ? 300 : capa.clientHeight - 22;
   [['c-icones', h >= 340], ['c-alta', h >= 430], ['c-sem-logo', h <= 292], ['c-baixa', h <= 208], ['c-minima', h <= 158]].forEach((x) => capa.classList.toggle(x[0], x[1]));
-  casa.classList.toggle('curta', capa.offsetHeight < 159); capa.classList.remove('c-duas'); if (atual().g === 'i') foraDosRaios();
+  casa.classList.toggle('curta', capa.offsetHeight < 159); capa.classList.remove('c-duas'); foraDosRaios(); naoCorta();
 }
-// Na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios: a letra diminui ou, se houver lugar, o texto vira duas linhas.
+// Na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios: a letra diminui ou o texto vira duas linhas.
 function foraDosRaios() {
-  if (PC || !$('.maos', ficha)) return;
+  if (PC || atual().g !== 'i' || !$('.maos', ficha)) return;
   const r = espiral.offsetWidth / 2, x = espiral.offsetLeft + r, y = espiral.offsetTop + r, g = document.createRange(), sobe = () => capa.clientHeight - 22 - ficha.offsetHeight; g.selectNodeContents($('.ft', ficha));
   const bate = () => Math.hypot(Math.max(0, x - 20 - (g.getClientRects()[0] || { width: 0 }).width), Math.max(0, sobe() + 7 - y)) < r; // 7: o claro em cima da letra
   if (bate()) capa.classList.remove('c-alta');
-  if (!bate()) return;
-  capa.classList.add('c-duas'); if (sobe() < (capa.matches('.c-sem-logo') ? 8 : 78)) capa.classList.remove('c-duas');
+  if (bate()) capa.classList.add('c-duas');
+  if (sobe() < 78) capa.classList.add('c-sem-logo');
+}
+// O texto do alto nunca fica cortado: se não couber (a letra grande do aparelho, um nome comprido), a capa cresce.
+function naoCorta() {
+  capa.style.minHeight = ''; if (PC || casa.matches('.confere,.acabou,.linha')) return;
+  const quer = ficha.offsetHeight + 30; if (quer > capa.clientHeight) capa.style.minHeight = quer + 'px';
 }
 
 /* ---------- trocar de pergunta ---------- */
