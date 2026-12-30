@@ -55,7 +55,7 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
 });
 teste('no alto, puxar a página para baixo não recarrega; rolada, ela volta a ter o elástico', async ({ abrir }) => {
   // com o elástico no alto, o Safari recarrega a página e as respostas que não ficam guardadas se perdem; sem ele no resto, o iPhone SE não conta o primeiro toque depois de rolar até o fim
-  const p = await abrir({ tamanho: { width: 375, height: 480 } }), fica = (como) => p.waitForFunction((x) => getComputedStyle(document.documentElement).overscrollBehaviorY === x, como, { timeout: 5000 });
+  const p = await abrir({ tamanho: { width: 375, height: 480 } }), fica = (como) => p.waitForFunction((x) => getComputedStyle(document.documentElement).overscrollBehaviorY === x, como, { timeout: 20000 });
   await fica('none'); await p.evaluate(() => scrollTo(0, 40)); await p.waitForFunction(() => window.pageYOffset > 1); await fica('auto'); await p.evaluate(() => scrollTo(0, 0)); await fica('none');
 });
 teste('na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios da espiral', async ({ abrir }) => {
@@ -270,7 +270,7 @@ teste('laudos: enquanto prepara uns, os próximos não se perdem nem passam de c
   await p.waitForTimeout(1600); assert.equal(await p.locator('.arq').count(), 5); assert.equal(await p.locator('#pagina .erro .msg').innerText(), 'No máximo 5 arquivos por aprendiz.'); assert.equal(await p.locator('input[data-arq="0"]').isDisabled(), false);
 });
 teste('laudos: Continuar espera os arquivos carregarem, e o que não abriu aparece', async ({ abrir }) => {
-  const p = await ateOsLaudos(abrir); await p.evaluate(() => { const le = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (a) { setTimeout(() => le.call(this, a), 900); }; });
+  const p = await ateOsLaudos(abrir); await p.evaluate(() => { const le = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (a) { setTimeout(() => le.call(this, a), 2500); }; });
   await p.locator('input[data-arq="0"]').setInputFiles([{ name: 'bom.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'vazio.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) }]); await seguir(p);
   assert.match(await p.titulo(), /tem laudos/); assert.equal(await p.locator('#pagina .erro .msg').innerText(), 'Esperem os arquivos terminarem de carregar.'); await p.locator('.arq').waitFor(); assert.equal(await p.locator('#pagina .erro .msg').innerText(), '"vazio.pdf" está vazio.'); await seguir(p); await chega(p, 'E os seus documentos?');
 });
@@ -533,5 +533,5 @@ async function roda([nome, f]) {
   catch (e) { ruins++; console.log('FALHOU', nome, '\n       ', String(e.message).split('\n').slice(0, 12).join('\n        ')); if (paginas[0]) await paginas.at(-1).screenshot({ path: `/tmp/falhou-${ruins}.png` }).catch(() => {}); }
   for (const p of paginas) await p.context().close();
 }
-await Promise.all([1, 2, 3].map(async () => { while (fila.length) await roda(fila.shift()); })); // três de cada vez
+await Promise.all((motor === 'webkit' ? [1] : [1, 2, 3]).map(async () => { while (fila.length) await roda(fila.shift()); })); // três de cada vez; no WebKit, uma: juntas, ele demora a pintar e os testes acabam antes
 await base.fechar(); console.log(`${certos} certos, ${ruins} com falha (${motor})`); process.exit(ruins ? 1 : 0);
