@@ -18,8 +18,10 @@ Este repositório tem só o código. **Nenhum dado de família fica aqui.**
 ## Para mudar
 
 - **Texto ou perguntas da página:** editar `index.html`, rodar os testes e enviar para `main`. O site atualiza sozinho em cerca de um minuto. Se mudar um campo, mudar também `servidor/Codigo.gs`.
-- **Testes** (precisam do Playwright): `node testes/cadastro.mjs` confere o que é enviado e como a página se comporta; `node testes/medidas.mjs` mede as telas em vários tamanhos. Com `webkit` no fim, no motor do Safari. `testes/pacotes-esperados.json` é o que a página manda para cada família inventada: só muda junto com o servidor.
-- **Celular antigo:** no código, nada de `?.`, `??` ou `.at()`. Um celular que não entende abre a página em branco.
+- **Testes** (precisam do Playwright): `node testes/cadastro.mjs` confere o que é enviado e como a página se comporta; `node testes/medidas.mjs` mede as telas em vários tamanhos; `node testes/teclado.mjs` abre e fecha o teclado do celular em cada campo. Com `webkit` no fim, no motor do Safari. `testes/pacotes-esperados.json` é o que a página manda para cada família inventada: só muda junto com o servidor.
+- **Aparelhos virtuais:** enviar um ramo cujo nome comece com `aparelhos-` (ou, no GitHub, Actions, "Aparelhos virtuais", Run workflow) abre a página em iPhones e Androids virtuais, preenche famílias inventadas com o teclado de cada um e guarda uma foto de cada pergunta por 7 dias. Os aparelhos estão em `testes/aparelhos/lista.json`; o servidor e o CEP são de mentira. É de graça porque o repositório é público. Rodar antes de enviar para `main` toda mudança de tela.
+- **Celular antigo:** no código, nada de `?.`, `??` ou `.at()`. Um celular que não entende abre a página em branco. No estilo, nada de `@property`: animar uma variável registrada fecha a aba no Chrome 133.
+- **Voltar atrás:** a página de antes de 30/12/2026 é o `index.html` do commit `68f4f78`; ela envia o mesmo pacote, para o mesmo servidor.
 - **Servidor:** colar o novo `servidor/Codigo.gs` no editor do Apps Script e ir em Implantar > Gerenciar implantações > editar > Versão: Nova versão > Implantar. Assim o endereço continua o mesmo. Nunca criar uma implantação nova sem trocar o endereço em `URL_SERVIDOR` no `index.html`.
 
 ## Regras de texto
