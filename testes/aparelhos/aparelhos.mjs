@@ -17,28 +17,31 @@ export async function iphone() {
     });
     q.on('error', falha); q.end(d);
   });
-  const s = await pede('POST', '/session', { capabilities: { alwaysMatch: {
+  const comeca = () => pede('POST', '/session', { capabilities: { alwaysMatch: {
     platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': id, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:noReset': true, 'appium:shouldTerminateApp': false,
     'appium:newCommandTimeout': 900, 'appium:wdaLaunchTimeout': 800000, 'appium:wdaConnectionTimeout': 800000, 'appium:simulatorStartupTimeout': 600000, 'appium:connectHardwareKeyboard': false, 'appium:forceSimulatorSoftwareKeyboardPresence': true,
     'appium:waitForIdleTimeout': 0, 'appium:waitForQuiescence': false, 'appium:isHeadless': true,
     ...(process.env.WDA ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': process.env.WDA } : {}), // o robô da Apple já pronto; sem ele, é compilado na hora
   } } });
-  const S = '/session/' + s.sessionId, faz = (nome, args) => pede('POST', S + '/execute/sync', { script: 'mobile: ' + nome, args: [args] });
+  let S = '/session/' + (await comeca()).sessionId;
+  // o robô da Apple às vezes cai no meio; a página continua aberta no iPhone: liga outro e repete o pedido
+  const na = async (m, p, b, vez = 0) => { try { return await pede(m, S + p, b); } catch (e) { if (vez > 1 || !/ECONNRESET|ECONNREFUSED|socket hang up|proxy command|terminated|not started/i.test(e.message)) throw e; console.log('o robô caiu; ligando outro: ' + e.message.slice(0, 120)); await pausa(4000); S = '/session/' + (await comeca()).sessionId; return na(m, p, b, vez + 1); } };
+  const faz = (nome, args) => na('POST', '/execute/sync', { script: 'mobile: ' + nome, args: [args] });
   const wda = async (m, p, b) => { const r = await fetch('http://127.0.0.1:8100' + p, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.message); return j; };
-  const acha = (tipo, valor) => pede('POST', S + '/elements', { using: tipo, value: valor }).then((l) => l.map((e) => Object.values(e)[0]));
-  const caixa = (e) => pede('GET', `${S}/element/${e}/rect`);
+  const acha = (tipo, valor) => na('POST', '/elements', { using: tipo, value: valor }).then((l) => l.map((e) => Object.values(e)[0]));
+  const caixa = (e) => na('GET', `/element/${e}/rect`);
   await faz('source', { format: 'json' }).catch(() => {}); // a primeira leitura é a mais lenta: tira do caminho
   return {
     nome: 'iphone', k: () => 1,
-    tela: await pede('GET', S + '/window/rect').catch(() => null),
+    tela: await na('GET', '/window/rect').catch(() => null),
     abrir: async (u) => { roda('xcrun', ['simctl', 'openurl', id, u]); },
     toca: (x, y) => faz('tap', { x, y }),
     arrasta: (x, y1, y2) => faz('dragFromToForDuration', { duration: 0.05, fromX: x, fromY: y1, toX: x, toY: y2 }),
     escreve: async (t) => { const st = await wda('GET', '/status'); await wda('POST', `/session/${st.sessionId}/wda/keys`, { value: Array.from(t), frequency: 30 }); },
     teclado: async () => { const l = await acha('class name', 'XCUIElementTypeKeyboard'); return l.length ? caixa(l[0]) : null; },
     // as teclas que aparecem na tela, com o lugar de cada uma, para tocar como uma pessoa
-    teclas: async () => { const m = {}; for (const e of await acha('class name', 'XCUIElementTypeKey')) m[await pede('GET', `${S}/element/${e}/attribute/label`)] = await caixa(e); return m; },
-    acha, caixa, arvore: () => pede('GET', S + '/source'),
+    teclas: async () => { const m = {}; for (const e of await acha('class name', 'XCUIElementTypeKey')) m[await na('GET', `/element/${e}/attribute/label`)] = await caixa(e); return m; },
+    acha, caixa, arvore: () => na('GET', '/source'),
     // a dica que o Safari mostra na primeira vez, por cima da página
     dispensa: async () => { for (const e of await acha('accessibility id', 'xmark.circle.fill')) { const r = await caixa(e); await faz('tap', { x: r.x + r.width / 2, y: r.y + r.height / 2 }); await pausa(900); return 'dica do Safari'; } return ''; },
     foto: (f) => { spawnSync('xcrun', ['simctl', 'io', id, 'screenshot', '--type=jpeg', f], { timeout: 60000 }); spawnSync('sips', ['-Z', '1200', f], { timeout: 60000 }); },

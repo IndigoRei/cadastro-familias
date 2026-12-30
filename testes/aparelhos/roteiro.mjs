@@ -45,10 +45,15 @@ async function toca(sel) {
       const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5; nota(`rolou ${Math.round(anda)} para alcançar ${sel}`);
       await js(`window.__sel='';0`); await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
     }
-    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
+    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, cliques = await js('__ap.cliques'), some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
     await ap.toca(x, y);
     let u; for (let i = 0; i < 12; i++) { u = await js('__ap.ultimo()'); if (u && u.n > antes) break; await pausa(120); }
-    if (u && u.n > antes) { if (u.certo) { await js(`window.__sel='';0`); return; } oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
+    if (u && u.n > antes) {
+      if (u.certo) {
+        // como uma pessoa: se o toque não virou clique, toca de novo
+        let fez = false; for (let i = 0; i < 14 && !(fez = await js('__ap.cliques') > cliques); i++) await pausa(120);
+        await js(`window.__sel='';0`); if (fez) return; nota(`toquei em ${sel} e o aparelho não clicou; toquei de novo`); await pausa(500); continue;
+      } oy = y - u.y * k + some * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
     nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); if (ap.dispensa) await ap.dispensa(); await pausa(500);
   }
   throw new Error('não consegui tocar em ' + sel);
@@ -84,6 +89,7 @@ async function escreve(k, v) {
   if (TOCA_TECLAS && /^\d+$/.test(v) && qual === 'iphone') await nasTeclas(v); else await ap.escreve(String(v));
   await pausa(350);
   const ficou = await js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim();
+  if (/mail/i.test(k)) { await pausa(500); await olha(k.replace(/^f\.\d\./, '') + '-escrito'); }
   if (igual(ficou) !== igual(v)) defeito(`escrevi "${v}" em ${k} e ficou "${ficou}"`);
 }
 // Toca número por número no teclado que está na tela.

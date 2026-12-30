@@ -29,6 +29,8 @@ function ponte() {
   function nome(a) { return a && a.closest ? (a.closest('button,input,textarea,a') || a).outerHTML.slice(0, 70) : ''; }
   ['touchstart', 'touchend', 'touchcancel', 'click', 'focusin', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { var c = (e.changedTouches || [e])[0]; anota(t, (c && c.clientY ? Math.round(c.clientY) + ' ' : '') + nome(e.target)); }, true); });
   addEventListener('popstate', function () { anota('popstate', ''); }); addEventListener('resize', function () { anota('janela', innerHeight); }); if (window.visualViewport) visualViewport.addEventListener('resize', function () { anota('teclado', Math.round(visualViewport.height)); });
+  // o clique que respondeu ao último toque: às vezes o aparelho gasta o toque em outra coisa (parar a rolagem, abrir a barra) e não clica
+  window.__ap.cliques = 0; document.addEventListener('click', function (e) { if (!window.__sel || (e.target.closest && e.target.closest(window.__sel))) window.__ap.cliques++; else anota('CLIQUE FORA', nome(e.target)); }, true);
   var rolava; addEventListener('scroll', function () { clearTimeout(rolava); rolava = setTimeout(function () { anota('rolou', ''); }, 80); });
   (function conta() { window.__ap.quadros++; requestAnimationFrame(conta); })();
   function liga() {
