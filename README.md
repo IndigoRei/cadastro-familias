@@ -6,7 +6,9 @@ Este repositório tem só o código. **Nenhum dado de família fica aqui.**
 
 ## Como funciona
 
-- `index.html` é a página (logo, cores e textos da Índigo Rei). Ela envia o cadastro para o servidor em Apps Script.
+- `index.html` é a página inteira (estilo e código no mesmo arquivo, sem montagem). No telefone, uma pergunta por vez; no computador (1.024 px ou mais), páginas com a ficha ao vivo do lado. Ela envia o cadastro para o servidor em Apps Script.
+- `fontes/` (Lora e Atkinson Hyperlegible Next, com as licenças), `espiral.webp` e `logo-claro.png` são da página. Nada vem de fora, fora o servidor e a busca do CEP (ViaCEP).
+- `testes/` confere a página num navegador de verdade, com o servidor e o CEP de mentira e famílias inventadas. Nenhum teste envia nada.
 - `servidor/Codigo.gs` é o servidor. Ele roda na conta institutoindigorei@gmail.com, no projeto "Cadastro das Famílias Índigo Rei" do Apps Script, e grava:
   - Planilha **Cadastro das Famílias (respostas)**: abas Famílias e Aprendizes, só dados de cadastro. É a base que entra na importação do Sistema Índigo Rei.
   - Pasta **Saúde e laudos (restrito)**: planilha de saúde e os laudos, uma subpasta por aprendiz. Não compartilhar. Dados de saúde não entram no sistema antes da fase da área clínica (planta, seção 10).
@@ -15,7 +17,9 @@ Este repositório tem só o código. **Nenhum dado de família fica aqui.**
 
 ## Para mudar
 
-- **Texto ou perguntas da página:** editar `index.html` e enviar para `main`. O site atualiza sozinho em cerca de um minuto. Se mudar um campo, mudar também `servidor/Codigo.gs`.
+- **Texto ou perguntas da página:** editar `index.html`, rodar os testes e enviar para `main`. O site atualiza sozinho em cerca de um minuto. Se mudar um campo, mudar também `servidor/Codigo.gs`.
+- **Testes** (precisam do Playwright): `node testes/cadastro.mjs` confere o que é enviado e como a página se comporta; `node testes/medidas.mjs` mede as telas em vários tamanhos. Com `webkit` no fim, no motor do Safari. `testes/pacotes-esperados.json` é o que a página manda para cada família inventada: só muda junto com o servidor.
+- **Celular antigo:** no código, nada de `?.`, `??` ou `.at()`. Um celular que não entende abre a página em branco.
 - **Servidor:** colar o novo `servidor/Codigo.gs` no editor do Apps Script e ir em Implantar > Gerenciar implantações > editar > Versão: Nova versão > Implantar. Assim o endereço continua o mesmo. Nunca criar uma implantação nova sem trocar o endereço em `URL_SERVIDOR` no `index.html`.
 
 ## Regras de texto
