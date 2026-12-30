@@ -25,7 +25,7 @@ const mede = (alto) => {
 const base = await t.preparar(motor);
 for (const [aparelho, width, height, letras, numeros] of TELAS) for (const [quem, F] of Object.entries(FAMILIAS)) {
   if (so && so !== `${aparelho}-${width}x${height}`) continue;
-  const p = await base.abrir({ tamanho: { width, height }, teclado: aparelho === 'iphone' }), titulo = p.titulo, toca = p.toca, vistos = new Set(); let h = height;
+  const p = await base.abrir({ tamanho: { width, height }, movimento: true, teclado: aparelho === 'iphone' }), titulo = p.titulo, toca = p.toca, vistos = new Set(); let h = height;
   await p.exposeBinding('__foco', async (_, modo) => {
     const quer = !modo ? height : /numeric|tel/.test(modo) ? numeros : letras; if (quer === h) return; h = quer;
     if (aparelho === 'iphone') await p.evaluate((x) => window.sobra(x), h); else await p.setViewportSize({ width, height: h });

@@ -138,6 +138,7 @@ svg{flex:none;display:block}
 
 .linha .capa{min-height:62px;padding-bottom:15px}
 .linha .logo,.linha .fs,.linha .ff,.linha .maos,.linha .rostos,.linha .adulto .un{display:none}
+.linha .ft,.linha .fn,.linha .fn small{transition:none}
 .linha .ficha{display:flex;align-items:center;gap:12px;padding-right:62px;overflow:hidden}
 .linha .ft{flex:0 1 auto;min-width:0;overflow:hidden;font-size:22px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
 .linha .fn{flex:0 1 auto;flex-wrap:nowrap;min-width:0;gap:0 7px;margin:0;font-size:25px;line-height:1.2}
@@ -986,15 +987,16 @@ let passos = 0, chegou = 0;
 // O teclado cobre a página no iPhone e encolhe a janela no Android. Nos dois, a capa diminui (vira uma linha, se faltar lugar) e a tela para
 // onde se veem o campo e o Continuar ou, se não couberem juntos, o campo e a linha depois dele.
 const vv = window.visualViewport; let sobra = 0, cheia = 0, largura = 0; // a altura que o teclado aberto deixa (0: fechado) e a da tela sem ele
+const topo = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // o lugar na página, sem contar o movimento de quem ainda está chegando
 function mostraCampo() {
   const a = document.activeElement; if (!sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
-  const c = a.getBoundingClientRect(), b = $('.ambar', pagina), f = b && !b.hidden ? b.getBoundingClientRect().bottom + 12 : 0;
-  let y = (f && f - c.top + 34 <= sobra ? f : c.bottom + 68) - sobra; // o que vai ao alto da tela, medido de onde ela está
-  // nenhum texto fica cortado ao meio no alto: some a linha inteira
-  const foge = (r, ate) => { const beira = (r.bottom - r.top) * 0.18; if (r.top < y - beira && r.bottom > y + beira && ate < c.top - 3) y = ate; }; // a beira da linha é branca
-  foge(ficha.getBoundingClientRect(), capa.getBoundingClientRect().bottom); foge(gente.getBoundingClientRect(), gente.getBoundingClientRect().bottom);
-  $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => foge(r, r.bottom)); });
-  scrollTo(0, Math.max(0, y + window.pageYOffset));
+  const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0;
+  let y = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
+  // nenhum texto fica cortado ao meio no alto: some a linha inteira (a beira dela é branca)
+  const foge = (t, alto, ate) => { if (t < y - alto * 0.18 && t + alto > y + alto * 0.18 && ate < c - 3) y = ate; };
+  foge(topo(ficha), ficha.offsetHeight, capa.offsetHeight); foge(topo(gente), gente.offsetHeight, topo(gente) + gente.offsetHeight);
+  $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => foge(r.top + t, r.height, r.bottom + t)); });
+  scrollTo(0, Math.max(0, y));
 }
 function teclado() {
   if (PC || (vv && vv.scale > 1.05)) return; // zoom com dois dedos não é teclado
@@ -1401,12 +1403,14 @@ function acabar(nome) {
 }
 
 // Navegador de antes de 2021 não conhece o espaço entre os itens de uma linha (gap com flex): a página o põe em margem.
+let comMargem = [];
 function vaos() {
+  comMargem.forEach((n) => { n.style.margin = ''; }); comMargem = [];
   $$('*', casa).forEach((e) => {
     const s = getComputedStyle(e), x = parseFloat(s.columnGap) || 0, y = parseFloat(s.rowGap) || 0; if (!/flex/.test(s.display) || !(x || y)) return;
     const itens = Array.from(e.childNodes).filter((n) => (n.nodeType === 3 ? n.data.trim() : n.nodeType === 1 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).position !== 'absolute'));
     itens.forEach((n, i) => {
-      if (n.nodeType === 3) return;
+      if (n.nodeType === 3) return; comMargem.push(n);
       const solto = itens[i + 1] && itens[i + 1].nodeType === 3; // o texto solto não tem margem: quem tem é o vizinho
       if (s.flexWrap === 'nowrap') { n.style.marginLeft = i ? x + 'px' : ''; n.style.marginRight = solto ? x + 'px' : ''; }
       else { const meio = s.justifyContent === 'center'; n.style.marginLeft = meio ? x / 2 + 'px' : ''; n.style.marginRight = (meio ? x / 2 : itens[i + 1] ? x : 0) + 'px'; n.style.marginBottom = y + 'px'; }

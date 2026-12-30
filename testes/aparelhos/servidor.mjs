@@ -24,6 +24,12 @@ function ponte() {
     ultimo = { n: (ultimo ? ultimo.n : 0) + 1, x: t.clientX, y: t.clientY, certo: certo, alvo: (a.outerHTML || '').slice(0, 140) };
   }, { capture: true, passive: false });
   window.__ap = { ultimo: function () { return ultimo; }, erros: erros, quadros: 0 };
+  // o que aconteceu por último, para entender um toque que deu em outra coisa
+  var diario = window.__ap.diario = []; function anota(o, x) { diario.push(Math.round(performance.now()) + ' ' + o + ' ' + x + ' | rolada ' + Math.round(window.pageYOffset) + ' | ' + ((history.state || {}).pergunta || '')); if (diario.length > 60) diario.shift(); }
+  function nome(a) { return a && a.closest ? (a.closest('button,input,textarea,a') || a).outerHTML.slice(0, 70) : ''; }
+  ['touchstart', 'touchend', 'touchcancel', 'click', 'focusin', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { var c = (e.changedTouches || [e])[0]; anota(t, (c && c.clientY ? Math.round(c.clientY) + ' ' : '') + nome(e.target)); }, true); });
+  addEventListener('popstate', function () { anota('popstate', ''); }); if (window.visualViewport) visualViewport.addEventListener('resize', function () { anota('teclado', Math.round(visualViewport.height)); });
+  var rolava; addEventListener('scroll', function () { clearTimeout(rolava); rolava = setTimeout(function () { anota('rolou', ''); }, 80); });
   (function conta() { window.__ap.quadros++; requestAnimationFrame(conta); })();
   function liga() {
     fetch('/ordem').then(function (r) { return r.json(); }).then(function (o) {

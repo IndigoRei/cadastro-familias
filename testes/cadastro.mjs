@@ -41,7 +41,8 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
     const p = await abrir({ antigo, tamanho: { width: 360, height: 640 } }), v = {}, olha = async (nome, ...par) => { v[nome] = await p.evaluate(VAO, par); };
     await p.waitForTimeout(300); await olha('cerca de 10', '.fn small', '.fn b'); await olha('10 minutos', '.fn b', '.fn .un');
     await p.toca('#pagina .bola[data-v="1"]'); await chega(p, 'Como se chama'); await olha('Continuar e a seta', '#pagina .ambar|texto', '#pagina .ambar svg'); await olha('a seta e o Voltar', '#pagina [data-volta] svg', '#pagina [data-volta]|texto');
-    await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); await p.waitForTimeout(300); await olha('10 anos', '.fn b', '.fn .un');
+    await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); await p.setViewportSize({ width: 360, height: 300 }); await p.waitForTimeout(300); await p.setViewportSize({ width: 360, height: 640 }); await p.waitForTimeout(300); // o teclado abriu e fechou
+    await olha('10 anos', '.fn b', '.fn .un'); v['a idade embaixo do nome'] = await p.evaluate(() => Math.round(document.querySelector('.fn b').getBoundingClientRect().left - document.querySelector('.ft').getBoundingClientRect().left));
     await escreve(p, 'f.0.cpf', HEITOR.cpf); await seguir(p); await chega(p, 'Onde Heitor estuda?'); await escreve(p, 'f.0.escola', 'Escola Modelo'); await seguir(p); await chega(p, 'Em que ano'); await olha('Manhã e Tarde', '.tur .pil:nth-of-type(1)', '.tur .pil:nth-of-type(2)');
     await escolhe(p, 'f.0.serie', '5º ano (Fundamental)'); await escolhe(p, 'f.0.turno', 'Manhã'); await chega(p, 'O que vocês gostariam'); v['ícone no meio'] = await p.evaluate(() => { const b = document.querySelector('.metas button').getBoundingClientRect(), i = document.querySelector('.metas i').getBoundingClientRect(); return Math.round(i.left + i.width / 2 - b.left - b.width / 2); });
     await escreve(p, 'f.0.objetivos', HEITOR.objetivos); await seguir(p); await chega(p, 'Alguma preocupação'); await olha('cadeado e texto', '.nota i', '.nota p'); await escolhe(p, 'f.0.preocupacao', 'Não'); await chega(p, 'Heitor já teve'); await olha('Não e Sim', '.ops .pil:nth-of-type(1)', '.ops .pil:nth-of-type(2)');
@@ -420,11 +421,12 @@ teste('a capa escreve o parentesco com os espaços e sem quebrar a palavra', asy
   }
 });
 const cor = async (p, x, y) => { const png = await p.screenshot({ clip: { x, y, width: 1, height: 1 }, scale: 'css' }), dados = []; for (let i = 8; i < png.length;) { const n = png.readUInt32BE(i); if (png.toString('latin1', i + 4, i + 8) === 'IDAT') dados.push(png.subarray(i + 8, i + 8 + n)); i += n + 12; } return [...zlib.inflateSync(Buffer.concat(dados)).subarray(1, 4)].join(); };
-const NA_TELA = () => { const b = document.querySelector('.ambar').getBoundingClientRect(), c = document.activeElement.getBoundingClientRect(), r = window.rolou.slice(-1)[0], y = pageYOffset - r[2]; return { rolou: r, campo: [c.top + y, c.bottom + y], botao: b.bottom + y }; }; // onde ficam depois de a página rolar
+const NA_TELA = () => { const b = document.querySelector('.ambar').getBoundingClientRect(), c = document.activeElement.getBoundingClientRect(); return { rolou: pageYOffset, campo: [c.top, c.bottom], botao: b.bottom }; };
 teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que sobra', async ({ abrir }) => {
-  for (const [width, height, sobra] of [[390, 664, 374], [375, 553, 293], [430, 745, 437]]) {
-    const p = await abrir({ teclado: true, movimento: true, tamanho: { width, height } }); await comecar(p); await p.evaluate((h) => { scrollTo(0, 0); window.sobra(h, 250); }, sobra);
-    const r = await p.evaluate(NA_TELA); assert.equal(r.rolou[0], 'scrollTo'); assert.ok(r.campo[0] > 60 && r.botao <= sobra + 1, `${width}x${height}: ${JSON.stringify(r)}`);
+  for (const [width, height, sobra] of [[390, 699, 389], [375, 553, 293], [430, 745, 437]]) {
+    const p = await abrir({ teclado: true, movimento: true, tamanho: { width, height } }); await comecar(p); await p.evaluate((h) => window.sobra(h, 250), sobra); await p.waitForTimeout(500); // o Safari já rolou por conta própria
+    const r = await p.evaluate(NA_TELA); assert.ok(r.campo[0] > 60 && r.botao <= sobra + 1, `${width}x${height}: ${JSON.stringify(r)}`);
+    await p.evaluate((h) => window.sobra(h), sobra); await p.waitForTimeout(200); assert.deepEqual(await p.evaluate(NA_TELA), r, 'um segundo aviso do teclado não mexe na página');
     const abaixo = await cor(p, 8, sobra + 30); assert.equal(abaixo, '255,255,255', `${width}x${height}: a folha branca continua por trás da barra do teclado; está ${abaixo}`);
     await p.evaluate((h) => window.sobra(h), height); await p.waitForTimeout(60); assert.equal(await p.evaluate(() => document.querySelector('#casa').offsetHeight), height);
   }
@@ -432,7 +434,14 @@ teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que 
 });
 teste('com o teclado do iPhone aberto numa pergunta comprida, vai até o campo', async ({ abrir }) => {
   const p = await abrir({ teclado: true, tamanho: { width: 390, height: 664 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
-  await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finEmail"]').focus(); await p.evaluate(() => { window.scrollTo(0, 0); window.sobra(374, 0); }); const r = await p.evaluate(NA_TELA); assert.ok(r.rolou[2] > 100 && r.campo[0] > 60 && r.botao <= 375, JSON.stringify(r));
+  await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finEmail"]').focus(); await p.evaluate(() => window.sobra(374, 0)); await p.waitForTimeout(200); const r = await p.evaluate(NA_TELA); assert.ok(r.rolou > 100 && r.campo[0] > 60 && r.botao <= 375, JSON.stringify(r));
+});
+teste('no Android, o teclado que troca de letras para números não deixa a página rolada', async ({ abrir }) => {
+  // o aviso do espaço visível chega antes de a janela mudar de tamanho, e não se repete
+  const p = await abrir({ teclado: true, tamanho: { width: 360, height: 675 } }), avisa = (h) => p.evaluate((x) => { visualViewport.height = x; visualViewport.dispatchEvent(new Event('resize')); }, h);
+  await comecar(p); await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); await p.locator('[data-k="f.0.cpf"]').focus();
+  await avisa(400); await p.setViewportSize({ width: 360, height: 400 }); await p.waitForTimeout(500); assert.ok(await p.evaluate(() => pageYOffset) > 5, 'com as letras, a página rola');
+  await avisa(444); await p.setViewportSize({ width: 360, height: 444 }); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => pageYOffset), 0); assert.ok(await p.evaluate(() => document.querySelector('.ft').getBoundingClientRect().top) > 0, 'o nome aparece inteiro');
 });
 
 /* ---------- a página em si ---------- */

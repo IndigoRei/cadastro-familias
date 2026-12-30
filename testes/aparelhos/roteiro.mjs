@@ -53,7 +53,7 @@ async function toca(sel) {
   }
   throw new Error('não consegui tocar em ' + sel);
 }
-const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); throw new Error('parou em ' + m.q); };
+const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); notas.push(...(await js('__ap.diario.slice(-30)')).map((x) => 'diário: ' + x)); throw new Error('parou em ' + m.q); };
 
 // Espera a tela assentar: três medidas iguais, com quadros novos entre elas (as máquinas dos aparelhos são lentas).
 async function assenta() {
@@ -92,7 +92,17 @@ async function nasTeclas(v) {
   for (const c of v) { const r = t[c]; await ap.toca(r.x + r.width / 2, r.y + r.height / 2); await pausa(60); }
   nota(`"${v}" escrito tocando nas teclas`);
 }
-const escolhe = (k, v) => toca(`#pagina [data-r="${k}"][data-v="${v}"]`), marca = (k) => toca(`#pagina [data-x="${k}"]`), seguir = () => toca('#pagina .ambar');
+const escolhe = (k, v) => toca(`#pagina [data-r="${k}"][data-v="${v}"]`), marca = (k) => toca(`#pagina [data-x="${k}"]`), pergunta = () => js('(history.state||{}).pergunta||""');
+// Continuar; se nada acontecer (o aparelho gastou o toque parando a rolagem), toca de novo, como uma pessoa
+async function seguir() {
+  const antes = await pergunta(), fim = () => js(`!!document.querySelector('.fim h1,#envio:not([hidden])')`);
+  for (let t = 0; t < 3; t++) {
+    await toca('#pagina .ambar'); const ate = Date.now() + 3500;
+    while (Date.now() < ate) { if (await pergunta() !== antes || (antes === 'c.fim' && await fim())) return; await pausa(150); }
+    const e = await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`); if (e) return;
+    nota('toquei no Continuar e nada aconteceu; toquei de novo');
+  }
+}
 const passo = async (id, f) => { await chega(id); await olha(''); if (f) await f(); };
 
 /* ---------- as perguntas do telefone ---------- */
@@ -107,7 +117,7 @@ async function crianca(x, i) {
   await passo(g + 'metas', async () => { await escreve(k + 'objetivos', x.objetivos.split('\n')[0]); await olha('escrito'); await seguir(); });
   for (const [q, d, id] of [['preocupacao', 'preocupacaoDetalhe', 'preocupacao'], ['diagnostico', 'diagnosticoQual', 'diagnostico'], ['historico', 'historicoDetalhe', 'saude']])
     await passo(g + id, async () => { await escolhe(k + q, x[q][0]); if (x[q][1]) { await pausa(900); await olha('sim'); await escreve(k + d, x[q][1]); await seguir(); } });
-  await passo(g + 'laudos', seguir);
+  await passo(g + 'laudos', () => seguir());
 }
 async function familiaToda() {
   const r = F.resp, s = F.segundo, p = F.fin;
