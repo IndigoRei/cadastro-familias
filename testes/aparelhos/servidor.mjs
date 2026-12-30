@@ -19,7 +19,7 @@ function ponte() {
   addEventListener('unhandledrejection', function (e) { erros.push('promessa: ' + e.reason); });
   addEventListener('touchstart', function (e) {
     var t = e.touches[0], a = e.target;
-    var certo = !!(window.__sel && a.closest && a.closest(window.__sel));
+    var certo = !!(window.__sel && a.closest && a.closest(window.__sel)) || !!window.__torta; // com a tela torta, o iPhone erra o alvo do toque e acerta o do clique
     if (window.__sel && !certo) { e.preventDefault(); e.stopImmediatePropagation(); } // o roteiro errou a mira: o toque não pode responder nada
     ultimo = { n: (ultimo ? ultimo.n : 0) + 1, x: t.clientX, y: t.clientY, certo: certo, alvo: (a.outerHTML || '').slice(0, 140) };
   }, { capture: true, passive: false });

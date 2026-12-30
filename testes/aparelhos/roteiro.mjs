@@ -17,9 +17,10 @@ diz('ligando o aparelho'); const ap = await aparelhos[qual]();
 const grava = () => fs.writeFileSync(path.join(saida, 'resultado.json'), JSON.stringify({ aparelho: process.env.APARELHO || qual, familia: titulo, defeitos, notas, passos }, null, 1));
 const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.replace(/[^\w.-]/g, '')}.${qual === 'android' ? 'png' : 'jpg'}`; await ap.foto(path.join(saida, f)); return f; };
 
-/* ---------- medir: no referencial do toque (clientX e clientY), que no iPhone já acompanha a rolagem com o teclado aberto ---------- */
-const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}}
-  var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),pt:v.pageTop,q2:window.__ap.quadros,dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
+/* ---------- medir: onde cada coisa está na tela ----------
+   No iPhone, a página pode voltar ao alto e a tela continuar rolada (visualViewport.pageTop diferente de pageYOffset). O dedo toca no que está na tela. */
+const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};var torta=Math.round((v.pageTop===undefined?window.pageYOffset:v.pageTop)-window.pageYOffset);function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left,y:r.top-torta,w:r.width,h:r.height}}
+  var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),torta:torta,q2:window.__ap.quadros,dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
 const mede = (sel) => js(MEDE(sel));
 let ox = 0, oy = 0, aberta = 0; // onde a página começa na tela do aparelho, e a altura dela com a barra do navegador à vista
 
@@ -50,7 +51,7 @@ async function toca(sel) {
       const andou = (await mede()).sy - m.sy; if (Math.abs(andou) >= 12) { nota(`arrastei ${Math.round(anda)} para alcançar ${sel} e a página andou ${andou}`); continue; }
       defeito(`arrastei ${Math.round(anda)} para alcançar ${sel} e a página não andou`); await diario(16); continue;
     }
-    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, cliques = await js('__ap.cliques'), some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
+    await js(`window.__sel=${JSON.stringify(sel)};window.__torta=${m.torta};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, cliques = await js('__ap.cliques'), some = qual === 'android' && aberta && m.ih > aberta + 20 ? m.ih - aberta : 0, x = ox + cx * k, y = oy + (cy - some) * k; // no Android a barra some quando a página rola
     await ap.toca(x, y);
     let u; for (let i = 0; i < 12; i++) { u = await js('__ap.ultimo()'); if (u && u.n > antes) break; await pausa(120); }
     if (u && u.n > antes) {
@@ -76,6 +77,7 @@ async function olha(nome, campo) {
   await assenta(); const m = await mede(), f = await foto(`${onde}${nome ? '-' + nome : ''}`), tec = await ap.teclado().catch(() => null);
   passos.push({ q: onde, nome, foto: f, teclado: tec, ...m });
   const treme = await js('__ap.diario.filter(function(x){return/ (janela|teclado) /.test(x)&&performance.now()-parseInt(x,10)<1500}).length'); if (treme > 8) { defeito(`a altura da tela ficou tremendo (${treme} mudanças em 1,5 s)`); await diario(16); }
+  if (m.torta) nota(`a tela está ${m.torta} px rolada e a página pensa que está em ${m.sy}`);
   if (m.sw > m.iw + 1) defeito(`a página ficou mais larga que a tela (${m.sw} em ${m.iw})`);
   if (Math.abs(m.zoom - 1) > 0.02) defeito(`a tela deu zoom (${m.zoom})`);
   if (m.erros.length) defeito('erro na página: ' + m.erros.join(' / '));
