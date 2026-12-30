@@ -1,0 +1,139 @@
+// Uma família inventada preenche o cadastro num aparelho virtual, por toque e com o teclado do aparelho, do começo ao "Cadastro recebido!".
+// Uso: node testes/aparelhos/roteiro.mjs <iphone|android|imitado> <pasta> [começo do nome da família]
+import fs from 'node:fs';
+import path from 'node:path';
+import * as aparelhos from './aparelhos.mjs';
+import { servir, RAIZ } from './servidor.mjs';
+import { FAMILIAS } from '../familias.mjs';
+
+const { pausa } = aparelhos, [qual, saida, familia = 'um filho'] = process.argv.slice(2);
+const [titulo, F] = Object.entries(FAMILIAS).find(([n]) => n.startsWith(familia)), TOCA_TECLAS = process.env.TECLAS === '1';
+fs.mkdirSync(saida, { recursive: true });
+const casa = await servir(8080), { js } = casa, passos = [], defeitos = [], notas = [];
+const diz = (t) => console.log(new Date().toISOString().slice(11, 19), t), defeito = (t) => { defeitos.push(`${onde}: ${t}`); diz('DEFEITO ' + onde + ': ' + t); }, nota = (t) => { notas.push(`${onde}: ${t}`); diz('nota ' + onde + ': ' + t); };
+let onde = 'abrir', nf = 0;
+
+diz('ligando o aparelho'); const ap = await aparelhos[qual]();
+const grava = () => fs.writeFileSync(path.join(saida, 'resultado.json'), JSON.stringify({ aparelho: process.env.APARELHO || qual, familia: titulo, defeitos, notas, passos }, null, 1));
+const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.replace(/[^\w.-]/g, '')}.jpg`; await ap.foto(path.join(saida, f)); return f; };
+
+/* ---------- medir ---------- */
+const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left-v.offsetLeft,y:r.top-v.offsetTop,w:r.width,h:r.height}}
+  var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
+const mede = (sel) => js(MEDE(sel));
+let ox = 0, oy = 0; // onde a página começa na tela do aparelho
+
+async function calibra() {
+  for (let i = 0; i < 12; i++) {
+    const m = await mede('#capa'), antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, k = ap.k(m.dpr), x = ap.tela.width * 0.3, y = ap.tela.height * (0.24 + 0.02 * i);
+    await ap.toca(x, y); await pausa(500);
+    const u = await js('__ap.ultimo()');
+    if (u && u.n > antes) { ox = x - u.x * k; oy = y - u.y * k; diz(`a página começa em ${ox.toFixed(1)}, ${oy.toFixed(1)} (tela ${ap.tela.width}x${ap.tela.height}, página ${m.iw}x${m.ih}, dpr ${m.dpr})`); return; }
+  }
+  throw new Error('os toques não chegam à página');
+}
+
+/* ---------- fazer, como uma pessoa ---------- */
+async function toca(sel) {
+  for (let t = 0; t < 7; t++) {
+    let m = await mede(sel); for (let i = 0; !m.e && i < 20; i++) { await pausa(150); m = await mede(sel); }
+    if (!m.e) throw new Error('não está na tela: ' + sel);
+    const k = ap.k(m.dpr), cy = m.e.y + m.e.h / 2, cx = m.e.x + m.e.w / 2;
+    if (cy < 24 || cy > m.alto - 22) {
+      const quer = cy - m.alto * 0.45, anda = Math.max(-m.alto * 0.42, Math.min(m.alto * 0.42, quer)), meio = m.alto * 0.5; nota(`rolou ${Math.round(anda)} para alcançar ${sel}`);
+      await ap.arrasta(ox + m.larg * k * 0.5, oy + (meio + anda / 2) * k, oy + (meio - anda / 2) * k); await pausa(1100); continue;
+    }
+    await js(`window.__sel=${JSON.stringify(sel)};0`); const antes = ((await js('__ap.ultimo()')) || { n: 0 }).n, x = ox + cx * k, y = oy + cy * k;
+    await ap.toca(x, y);
+    let u; for (let i = 0; i < 12; i++) { u = await js('__ap.ultimo()'); if (u && u.n > antes) break; await pausa(120); }
+    if (u && u.n > antes) { if (u.certo) return; oy = y - u.y * k; ox = x - u.x * k; nota(`o toque em ${sel} caiu em ${u.alvo}; a página começa em ${oy.toFixed(1)}`); await pausa(400); continue; }
+    nota(`o toque em ${sel} não chegou à página (tela ${Math.round(x)},${Math.round(y)}); foto ${await foto('toque-perdido')}`); await pausa(500);
+  }
+  throw new Error('não consegui tocar em ' + sel);
+}
+const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); throw new Error('parou em ' + m.q); };
+
+// O que uma pessoa vê neste momento: a foto, o teclado e as medidas.
+async function olha(nome, campo) {
+  const m = await mede(), f = await foto(`${onde}${nome ? '-' + nome : ''}`), tec = await ap.teclado().catch(() => null);
+  passos.push({ q: onde, nome, foto: f, teclado: tec, ...m });
+  if (m.sw > m.iw + 1) defeito(`a página ficou mais larga que a tela (${m.sw} em ${m.iw})`);
+  if (Math.abs(m.zoom - 1) > 0.02) defeito(`a tela deu zoom (${m.zoom})`);
+  if (m.erros.length) defeito('erro na página: ' + m.erros.join(' / '));
+  if (m.foco && m.campo) {
+    if (!tec && qual !== 'imitado') nota(`o campo ${m.foco} tem o cursor e o teclado não abriu`);
+    if (m.campo.y < -1 || m.campo.y + m.campo.h > m.alto + 1) defeito(`o campo ${m.foco} ficou fora da vista (de ${Math.round(m.campo.y)} a ${Math.round(m.campo.y + m.campo.h)}, com ${Math.round(m.alto)} à vista)`);
+    if (m.ambar && (m.ambar.y + m.ambar.h > m.alto + 1)) nota(`o Continuar ficou abaixo do teclado (${Math.round(m.ambar.y + m.ambar.h)} em ${Math.round(m.alto)})`);
+  }
+  if (campo && m.foco !== campo) defeito(`toquei em ${campo} e o cursor ficou em "${m.foco}"`);
+  grava(); return m;
+}
+const so = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+async function escreve(k, v) {
+  if (v === '' || v == null) return;
+  const sel = `#pagina [data-k="${k}"]`, m = await mede(sel);
+  if (m.foco !== k) { await toca(sel); await pausa(1100); }
+  await olha(k.replace(/^f\.\d\./, ''), k);
+  if (TOCA_TECLAS && /^\d+$/.test(v) && qual === 'iphone') await nasTeclas(v); else await ap.escreve(String(v));
+  await pausa(350);
+  const ficou = await js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim();
+  if (igual(ficou) !== igual(v)) defeito(`escrevi "${v}" em ${k} e ficou "${ficou}"`);
+}
+// Toca número por número no teclado que está na tela.
+async function nasTeclas(v) {
+  const t = await ap.teclas(); if (!t['1'] || !t['0']) { nota('teclas à vista: ' + Object.keys(t).join(' ').slice(0, 120)); return ap.escreve(v); }
+  for (const c of v) { const r = t[c]; await ap.toca(r.x + r.width / 2, r.y + r.height / 2); await pausa(60); }
+  nota(`"${v}" escrito tocando nas teclas`);
+}
+const escolhe = (k, v) => toca(`#pagina [data-r="${k}"][data-v="${v}"]`), marca = (k) => toca(`#pagina [data-x="${k}"]`), seguir = () => toca('#pagina .ambar');
+const passo = async (id, f) => { await chega(id); await olha(''); if (f) await f(); };
+
+/* ---------- as perguntas do telefone ---------- */
+async function crianca(x, i) {
+  const k = `f.${i}.`, g = `f${i}.`;
+  await passo(g + 'nome', async () => { await escreve(k + 'nome', x.nome); await seguir(); });
+  await passo(g + 'nasc', async () => { for (const [j, c] of ['nascDia', 'nascMes', 'nascAno'].entries()) { await toca(`#pagina [data-d="${c}"][data-v="${x.nasc[j]}"]`); await pausa(700); if (j < 2) await olha(c); } });
+  await passo(g + 'cidade', async () => { await escreve(k + 'naturalidade', x.naturalidade); await seguir(); });
+  await passo(g + 'cpf', async () => { if (x.cpf) { await escreve(k + 'cpf', x.cpf.replace(/\D/g, '')); await seguir(); } else await marca(k + 'semCpf'); });
+  await passo(g + 'escola', async () => { await escreve(k + 'escola', x.escola); await seguir(); });
+  await passo(g + 'serie', async () => { await escolhe(k + 'serie', x.serie); await pausa(400); if (x.turno) await escolhe(k + 'turno', x.turno); else await seguir(); });
+  await passo(g + 'metas', async () => { await escreve(k + 'objetivos', x.objetivos.split('\n')[0]); await olha('escrito'); await seguir(); });
+  for (const [q, d, id] of [['preocupacao', 'preocupacaoDetalhe', 'preocupacao'], ['diagnostico', 'diagnosticoQual', 'diagnostico'], ['historico', 'historicoDetalhe', 'saude']])
+    await passo(g + id, async () => { await escolhe(k + q, x[q][0]); if (x[q][1]) { await pausa(900); await olha('sim'); await escreve(k + d, x[q][1]); await seguir(); } });
+  await passo(g + 'laudos', seguir);
+}
+async function familiaToda() {
+  const r = F.resp, s = F.segundo, p = F.fin;
+  await passo('inicio', () => toca(`#pagina .bola[data-v="${F.filhos.length}"]`));
+  for (const [i, x] of F.filhos.entries()) await crianca(x, i);
+  await passo('r.nome', async () => { await escreve('respNome', r.nome); await escolhe('respParentesco', r.par); if (r.parO) await escreve('respParentescoOutro', r.parO); await seguir(); });
+  await passo('r.contato', async () => { await escreve('respTelefone', r.tel); await escreve('respEmail', r.email); await seguir(); });
+  await passo('r.documentos', async () => { await escreve('respCpf', r.cpf.replace(/\D/g, '')); await escreve('respRg', r.rg); await seguir(); });
+  await passo('r.civil', async () => { await escolhe('respEstadoCivil', r.civil); await escreve('respProfissao', r.prof); await seguir(); });
+  await passo('r.casa', async () => {
+    await escreve('cep', r.cep); await pausa(1500); await olha('cep-pronto');
+    if (r.manual) { for (const n of ['logradouro', 'bairro', 'cidade']) await escreve(n, r.manual[n]); await js(`(function(){var e=document.querySelector('#pagina [data-k="uf"]');e.value=${JSON.stringify(r.manual.uf)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`); }
+    await escreve('numero', r.numero); await escreve('complemento', r.comp); await seguir();
+  });
+  await passo('o.segundo', async () => { await escolhe('temSegundo', s ? 'Sim' : 'Não'); if (s) { await pausa(700); await olha('sim'); await escreve('c2Nome', s.nome); await escolhe('c2Parentesco', s.par); if (s.parO) await escreve('c2ParentescoOutro', s.parO); await escreve('c2Telefone', s.tel); await escreve('c2Email', s.email); await seguir(); } });
+  await passo('o.paga', async () => { await escolhe('finQuem', p.quem); if (p.quem === 'Segundo contato') { await escreve('finCpfSegundo', p.cpf.replace(/\D/g, '')); await seguir(); } else if (p.quem === 'Outra pessoa') { await escreve('finNome', p.nome); await escreve('finCpf', p.cpf.replace(/\D/g, '')); await escreve('finTelefone', p.tel); await escreve('finEmail', p.email); await seguir(); } });
+  await passo('c.fotos', () => escolhe('autorizaImagem', F.imagem));
+  await passo('c.fim', async () => { await marca('consentimento'); await marca('declaracao'); await pausa(400); await olha('marcado'); await seguir(); });
+  await pausa(700); onde = 'fim'; await olha('enviando');
+  for (let i = 0; i < 40 && !(await js(`!!document.querySelector('.fim h1')`)); i++) await pausa(250);
+  await pausa(1800); await olha('recebido');
+}
+
+let falhou = '';
+try {
+  await ap.abrir('http://localhost:8080/'); for (let i = 0; ; i++) { try { await js('1', 5000); break; } catch (e) { if (i > 14) throw e; if (i % 5 === 4) await ap.abrir('http://localhost:8080/?' + i); } }
+  await js('localStorage.clear()'); await pausa(2500); await foto('abriu'); await calibra(); await familiaToda();
+  const e = casa.envios[0], esperado = JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes/pacotes-esperados.json')))[titulo];
+  if (casa.envios.length !== 1) defeito(`chegaram ${casa.envios.length} envios`);
+  else for (const [k, v] of Object.entries(esperado)) {
+    const limpa = (x) => so(JSON.stringify(x)).replace(/\\n.*?"/g, '"').replace(/\\?["']/g, '').replace(/arquivos:\[.*?\]/g, ''); if (limpa(e[k]) !== limpa(v)) defeito(`no envio, ${k} foi ${JSON.stringify(e[k])} e devia ser ${JSON.stringify(v)}`);
+  }
+} catch (e) { falhou = e.message; diz('PAROU ' + e.stack); try { await foto('parou-aqui'); fs.writeFileSync(path.join(saida, 'arvore.xml'), String(await ap.arvore())); } catch {} defeitos.push('parou: ' + e.message); }
+grava(); await ap.fechar(); casa.fechar();
+diz(`${passos.length} telas, ${defeitos.length} defeitos, ${notas.length} notas`); for (const d of defeitos) console.log('::warning::' + d);
+process.exit(falhou ? 1 : 0);

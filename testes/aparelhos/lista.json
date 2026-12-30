@@ -1,0 +1,4 @@
+[
+  { "nome": "iphone-17-ios-26", "ios": "26.5", "modelo": "iPhone 17", "maquina": "macos-26", "xcode": "26.6", "familia": "um filho", "teclas": "1" },
+  { "nome": "android-14-360", "android": "34", "tela": "720x1600", "densidade": "320", "familia": "um filho" }
+]

@@ -1,0 +1,77 @@
+// A página do cadastro para um aparelho virtual abrir, com o servidor e o CEP de mentira: nenhum endereço de verdade fica na página servida.
+// Uma ponte deixa o roteiro perguntar à página onde cada coisa está; tocar e escrever é sempre pelo aparelho.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TIPOS = { html: 'text/html; charset=utf-8', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
+const CEPS = {
+  70358010: { logradouro: 'SQS 102 Bloco A', bairro: 'Asa Sul', localidade: 'Brasília', uf: 'DF' },
+  71900100: { logradouro: 'Rua 12 Sul', bairro: 'Sul (Águas Claras)', localidade: 'Brasília', uf: 'DF' },
+};
+
+// Roda na página, em celular antigo também: nada de sintaxe nova.
+function ponte() {
+  var ultimo = null, erros = [];
+  addEventListener('error', function (e) { erros.push(e.message + ' (linha ' + e.lineno + ')'); });
+  addEventListener('unhandledrejection', function (e) { erros.push('promessa: ' + e.reason); });
+  addEventListener('touchstart', function (e) {
+    var t = e.touches[0], v = window.visualViewport || { offsetTop: 0, offsetLeft: 0 }, a = e.target;
+    ultimo = { n: (ultimo ? ultimo.n : 0) + 1, x: t.clientX - v.offsetLeft, y: t.clientY - v.offsetTop, certo: !!(window.__sel && a.closest && a.closest(window.__sel)), alvo: (a.outerHTML || '').slice(0, 140) };
+  }, { capture: true, passive: true });
+  window.__ap = { ultimo: function () { return ultimo; }, erros: erros };
+  function liga() {
+    fetch('/ordem').then(function (r) { return r.json(); }).then(function (o) {
+      if (!o.id) { liga(); return; }
+      var p; try { p = Promise.resolve((0, eval)(o.js)); } catch (e) { p = Promise.reject(e); }
+      p.then(function (v) { return { id: o.id, v: v === undefined ? null : v }; }, function (e) { return { id: o.id, erro: String((e && e.message) || e) }; })
+        .then(function (r) { return fetch('/resposta', { method: 'POST', body: JSON.stringify(r) }); }).then(liga, liga);
+    }, function () { setTimeout(liga, 300); });
+  }
+  liga();
+}
+
+export function pagina() {
+  let h = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+  const troca = (de, para) => { if (!de.test(h)) throw new Error('não achei ' + de); h = h.replace(de, para); };
+  troca(/https:\/\/script\.google\.com\/macros\/s\/[^']+/g, '/servidor');
+  troca(/https:\/\/viacep\.com\.br\/ws\//g, '/cep/');
+  if (/script\.google|viacep/.test(h.replace(/<!--[\s\S]*?-->/g, ''))) throw new Error('sobrou endereço de verdade na página de teste');
+  return h.replace('</body>', () => `<script>(${ponte})()</script></body>`);
+}
+
+export function servir(porta = 8080) {
+  const envios = [], avisos = [], ordens = [], esperando = new Map();
+  let aberta = null, n = 0;
+  const entrega = () => { while (aberta && ordens.length) { const r = aberta; aberta = null; r.end(JSON.stringify(ordens.shift())); } };
+  const corpo = (q) => new Promise((ok) => { const l = []; q.on('data', (d) => l.push(d)); q.on('end', () => ok(Buffer.concat(l).toString())); });
+  const servidor = http.createServer(async (q, r) => {
+    const u = new URL(q.url, 'http://x'), json = (o) => { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
+    if (u.pathname === '/ordem') {
+      r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      if (aberta) aberta.end('{}');
+      aberta = r; q.on('close', () => { if (aberta === r) aberta = null; });
+      setTimeout(() => { if (aberta === r) { aberta = null; r.end('{}'); } }, 20000);
+      return entrega();
+    }
+    if (u.pathname === '/resposta') { const x = JSON.parse(await corpo(q)); if (esperando.has(x.id)) { esperando.get(x.id)(x); esperando.delete(x.id); } return json({}); }
+    if (u.pathname === '/servidor') {
+      if (q.method !== 'POST') { if (u.search) avisos.push(decodeURIComponent(u.search)); return json({ ok: true }); }
+      const x = JSON.parse(await corpo(q)); envios.push(x);
+      return setTimeout(() => json({ ok: true, envio: 'TESTE', primeiroNome: String(x.respNome || '').split(' ')[0] }), 900);
+    }
+    if (u.pathname.startsWith('/cep/')) return json(CEPS[u.pathname.match(/\d+/)] || { erro: 'true' });
+    if (u.pathname === '/') { r.writeHead(200, { 'content-type': TIPOS.html, 'cache-control': 'no-store' }); return r.end(pagina()); }
+    const f = path.join(RAIZ, path.normalize(decodeURIComponent(u.pathname)));
+    fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' }); r.end(d); });
+  });
+  // js(código): a página responde com o valor. Não toca em nada: serve para medir.
+  const js = (codigo, ms = 20000) => new Promise((ok, falha) => {
+    const id = ++n, t = setTimeout(() => { esperando.delete(id); const i = ordens.findIndex((o) => o.id === id); if (i >= 0) ordens.splice(i, 1); falha(new Error('a página não respondeu: ' + codigo.slice(0, 90))); }, ms);
+    esperando.set(id, (x) => { clearTimeout(t); if (x.erro) falha(new Error(x.erro)); else ok(x.v); });
+    ordens.push({ id, js: codigo }); entrega();
+  });
+  return new Promise((ok) => servidor.listen(porta, '0.0.0.0', () => ok({ js, envios, avisos, fechar: () => { servidor.closeAllConnections(); servidor.close(); } })));
+}
