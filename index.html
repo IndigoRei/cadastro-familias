@@ -124,6 +124,7 @@ svg{flex:none;display:block}
 .c-alta .rostos i{width:72px;height:72px;font-size:22px}
 .c-sem-logo .logo{opacity:0}
 .c-baixa .ft{font-size:25px}
+.c-duas .ft{max-width:8.4em}
 .c-baixa .fs{margin-top:2px;font-size:15px}
 .c-baixa .fn{margin:6px 0 4px;font-size:44px}
 .c-baixa .fn small{font-size:18px}
@@ -426,7 +427,7 @@ svg{flex:none;display:block}
 @media(max-width:1239px){.pc .casa{grid-template-columns:minmax(330px,34vw) minmax(0,1fr)}.pc .capa{padding-left:40px;padding-right:24px}.pc .logo{left:40px;width:210px}.pc .ft{font-size:42px}.pc .fn{gap:0 11px;font-size:78px}.pc .fn small{font-size:20px}.pc .fn b.longa{font-size:46px}.pc .cartao{padding:20px}.pc .gente button{padding-right:12px}.pc .mao{gap:10px}.pc .metas{gap:8px 4px}}
 @media(max-width:1339px){.pc .tur svg{display:none}}
 @media(max-height:700px){.pc .espiral{bottom:-250px}}
-@media(max-width:380px){.espiral{right:-94px}}
+@media(max-width:380px){.espiral{right:-102px}}
 @media(max-width:319px){.metas{grid-template-columns:repeat(2,minmax(0,1fr))}.grade5{grid-template-columns:repeat(4,minmax(0,1fr))}.numcomp{grid-template-columns:minmax(0,1fr)}.sete{gap:4px 2px}.ficha .novo{max-width:calc(100% - 76px)}} /* celular com a letra grande */
 @media(hover:hover) and (pointer:fine){.pil:hover:not([aria-checked=true]),.bola:hover:not([aria-checked=true]),.manso:hover:not([aria-checked=true]),.dica button:hover{background:#d8e5ec}.ambar:hover:not(:disabled){background:#eaaa58}.pc .gente button:hover{background:var(--claro)}.aceite:hover:not([aria-checked=true]){background:#f6f9fb}.txt:hover{color:#0f3f70}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}}
@@ -907,6 +908,7 @@ function pintarFicha(nova) {
     if (v && !nova) $$('.digito', e).forEach((d, j) => anima(d, [{ transform: 'translateY(46%)', opacity: 0, filter: 'blur(3px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 420, delay: j * 55, easing: SAI, fill: 'backwards' }));
   });
   const un = $('.un', ficha); if (un && un.textContent !== (q.u || '')) un.textContent = q.u || '';
+  if (q.mao) foraDosRaios();
   if (q.rostos) {
     const r = $('.rostos', ficha), html = q.rostos.map(circulo).join('');
     if (antes.v !== html) { antes.v = html; r.innerHTML = html; $$('i', r).forEach((e, j) => anima(e, [{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 60 * j, easing: SAI, fill: 'backwards' })); }
@@ -975,7 +977,16 @@ function cabe() {
   casa.classList.toggle('linha', !!sobra && folha.offsetHeight + 112 > sobra);
   const h = PC || casa.matches('.confere,.acabou') ? 300 : capa.clientHeight - 22;
   [['c-icones', h >= 340], ['c-alta', h >= 430], ['c-sem-logo', h <= 292], ['c-baixa', h <= 208], ['c-minima', h <= 158]].forEach((x) => capa.classList.toggle(x[0], x[1]));
-  casa.classList.toggle('curta', capa.offsetHeight < 159);
+  casa.classList.toggle('curta', capa.offsetHeight < 159); capa.classList.remove('c-duas'); if (atual().g === 'i') foraDosRaios();
+}
+// Na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios: a letra diminui ou, se houver lugar, o texto vira duas linhas.
+function foraDosRaios() {
+  if (PC || !$('.maos', ficha)) return;
+  const r = espiral.offsetWidth / 2, x = espiral.offsetLeft + r, y = espiral.offsetTop + r, g = document.createRange(), sobe = () => capa.clientHeight - 22 - ficha.offsetHeight; g.selectNodeContents($('.ft', ficha));
+  const bate = () => Math.hypot(Math.max(0, x - 20 - (g.getClientRects()[0] || { width: 0 }).width), Math.max(0, sobe() + 7 - y)) < r; // 7: o claro em cima da letra
+  if (bate()) capa.classList.remove('c-alta');
+  if (!bate()) return;
+  capa.classList.add('c-duas'); if (sobe() < (capa.matches('.c-sem-logo') ? 8 : 78)) capa.classList.remove('c-duas');
 }
 
 /* ---------- trocar de pergunta ---------- */
@@ -1429,6 +1440,7 @@ function vaos() {
   $$('*', casa).forEach((e) => {
     const s = getComputedStyle(e), x = parseFloat(s.columnGap) || 0, y = parseFloat(s.rowGap) || 0; if (!/flex/.test(s.display) || !(x || y)) return;
     const itens = Array.from(e.childNodes).filter((n) => (n.nodeType === 3 ? n.data.trim() : n.nodeType === 1 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).position !== 'absolute'));
+    if (s.flexWrap !== 'nowrap' && y && itens.length) { comMargem.push(e); e.style.marginBottom = parseFloat(s.marginBottom) - y + 'px'; } // a última linha não tem vão embaixo
     itens.forEach((n, i) => {
       if (n.nodeType === 3) return; comMargem.push(n);
       const solto = itens[i + 1] && itens[i + 1].nodeType === 3; // o texto solto não tem margem: quem tem é o vizinho
@@ -1452,6 +1464,7 @@ const mudouTamanho = () => {
   vez = 0; L.forEach((q, i) => { if (q.g === ate) vez = i; }); pagina.innerHTML = ficha.innerHTML = ''; antes = {}; ir(Math.max(0, L.findIndex((q) => q.g === g)), 1, 'mesma');
 };
 if (larga.addEventListener) larga.addEventListener('change', mudouTamanho); else larga.addListener(mudouTamanho);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(cabe); // a letra certa muda a largura do texto
 if (window.ResizeObserver) { const r = new ResizeObserver(() => requestAnimationFrame(() => { cabe(); mostraCampo(true); })); r.observe(capa); r.observe(folha); }
 teclado(); addEventListener('resize', teclado); if (vv) vv.addEventListener('resize', teclado); // no Android, um avisa antes do outro
 // Acorda o servidor enquanto a família preenche, para o envio ser rápido.

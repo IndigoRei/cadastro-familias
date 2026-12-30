@@ -41,7 +41,7 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
     const p = await abrir({ antigo, tamanho: { width: 360, height: 640 } }), v = {}, olha = async (nome, ...par) => { v[nome] = await p.evaluate(VAO, par); };
     await p.waitForTimeout(300); await olha('cerca de 10', '.fn small', '.fn b'); await olha('10 minutos', '.fn b', '.fn .un');
     await p.toca('#pagina .bola[data-v="1"]'); await chega(p, 'Como se chama'); await olha('Continuar e a seta', '#pagina .ambar|texto', '#pagina .ambar svg'); await olha('a seta e o Voltar', '#pagina [data-volta] svg', '#pagina [data-volta]|texto');
-    await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); await p.setViewportSize({ width: 360, height: 300 }); await p.waitForTimeout(300); await p.setViewportSize({ width: 360, height: 640 }); await p.waitForTimeout(300); // o teclado abriu e fechou
+    await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); for (const [height, linha] of [[300, true], [640, false]]) { await p.setViewportSize({ width: 360, height }); await p.waitForFunction((x) => !!document.querySelector('.linha') === x, linha); } await p.waitForTimeout(300); // o teclado abriu e fechou
     await olha('10 anos', '.fn b', '.fn .un'); v['a idade embaixo do nome'] = await p.evaluate(() => Math.round(document.querySelector('.fn b').getBoundingClientRect().left - document.querySelector('.ft').getBoundingClientRect().left));
     await escreve(p, 'f.0.cpf', HEITOR.cpf); await seguir(p); await chega(p, 'Onde Heitor estuda?'); await escreve(p, 'f.0.escola', 'Escola Modelo'); await seguir(p); await chega(p, 'Em que ano'); await olha('Manhã e Tarde', '.tur .pil:nth-of-type(1)', '.tur .pil:nth-of-type(2)');
     await escolhe(p, 'f.0.serie', '5º ano (Fundamental)'); await escolhe(p, 'f.0.turno', 'Manhã'); await chega(p, 'O que vocês gostariam'); v['ícone no meio'] = await p.evaluate(() => { const b = document.querySelector('.metas button').getBoundingClientRect(), i = document.querySelector('.metas i').getBoundingClientRect(); return Math.round(i.left + i.width / 2 - b.left - b.width / 2); });
@@ -52,6 +52,19 @@ teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fi
   };
   const hoje = await mede(false), antes = await mede(true); assert.ok(antes.espiral >= 180, `a espiral do fim ficou com ${antes.espiral}`); delete hoje.espiral; delete antes.espiral;
   for (const [k, n] of Object.entries(hoje)) assert.ok(Math.abs(antes[k] - n) <= 1, `${k}: ${antes[k]} no lugar de ${n}`);
+});
+teste('na abertura, o "Seja bem-vinda, família!" não passa por cima dos raios da espiral', async ({ abrir }) => {
+  // as alturas são as que sobram nos aparelhos de verdade, com as barras do navegador
+  for (const [width, height, linhas] of [[393, 659, 2], [390, 664, 2], [375, 553, 2], [360, 512, 2], [360, 560, 2], [360, 672, 2], [412, 790, 1], [393, 699, 1], [390, 844, 2]]) {
+    const p = await abrir({ tamanho: { width, height } }); await p.waitForTimeout(150);
+    const m = await p.evaluate(() => { const c = (q) => document.querySelector(q).getBoundingClientRect(), e = c('#espiral'), l = c('.logo'), g = document.createRange(), r = e.width / 2; g.selectNodeContents(document.querySelector('.ft')); const t = [...g.getClientRects()];
+      return { linhas: t.length, folga: Math.round(Math.min(...t.map((b) => Math.hypot(Math.max(0, e.left + r - b.right), Math.max(0, b.top + 7 - e.top - r)))) - r), logo: +getComputedStyle(document.querySelector('.logo')).opacity ? Math.round(t[0].top - l.bottom) : 99, alto: Math.round(t[0].top), espiral: Math.round(e.left - l.right) }; });
+    assert.ok(m.folga >= 0, `${width}x${height}: o texto entra ${-m.folga} px nos raios`); assert.equal(m.linhas, linhas, `${width}x${height}: ${m.linhas} linhas`); assert.ok(m.logo >= 6 && m.alto >= 6, `${width}x${height}: ${JSON.stringify(m)}`); assert.ok(m.espiral >= 8, `${width}x${height}: a logo encosta na espiral (${m.espiral})`); await p.context().close();
+  }
+});
+teste('num navegador de 2019 e numa tela baixa, o nome no alto não fica cortado', async ({ abrir }) => {
+  const p = await abrir({ antigo: true, tamanho: { width: 360, height: 512 } }); await t.noCelular(p, UM); await p.toca('[data-pergunta="c.fotos"]'); await chega(p, 'Fotos e vídeos'); await p.waitForTimeout(300);
+  const alto = await p.evaluate(() => Math.round(document.querySelector('.ft').getBoundingClientRect().top)); assert.ok(alto >= 0, `"A família" começa em ${alto}`);
 });
 
 /* ---------- um caminho curto até cada pergunta ---------- */

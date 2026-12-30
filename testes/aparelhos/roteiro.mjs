@@ -163,7 +163,8 @@ async function familiaToda() {
 
 let falhou = '';
 try {
-  await ap.abrir('http://localhost:8080/'); for (let i = 0; ; i++) { try { await js('1', 5000); break; } catch (e) { if (i > 14) throw e; if (i % 5 === 4) await ap.abrir('http://localhost:8080/?' + i); } }
+  await ap.abrir('http://localhost:8080/');
+  for (let i = 0, firme = 0; firme < 3; i++) { try { await js('localStorage.clear()', 5000); firme++; await pausa(900); } catch (e) { firme = 0; if (i > 24) throw e; if (i % 6 === 5) await ap.abrir('http://localhost:8080/?' + i); } } // três respostas seguidas: a página abriu e não está recarregando
   await js('localStorage.clear()'); await pausa(2500); await foto('abriu'); await calibra(); await familiaToda();
   const e = casa.envios[0], esperado = JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes/pacotes-esperados.json')))[titulo];
   if (casa.envios.length !== 1) defeito(`chegaram ${casa.envios.length} envios`);
