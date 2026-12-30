@@ -75,6 +75,7 @@ async function assenta() {
 async function olha(nome, campo) {
   await assenta(); const m = await mede(), f = await foto(`${onde}${nome ? '-' + nome : ''}`), tec = await ap.teclado().catch(() => null);
   passos.push({ q: onde, nome, foto: f, teclado: tec, ...m });
+  const treme = await js('__ap.diario.filter(function(x){return/ (janela|teclado) /.test(x)&&performance.now()-parseInt(x,10)<1500}).length'); if (treme > 8) { defeito(`a altura da tela ficou tremendo (${treme} mudanças em 1,5 s)`); await diario(16); }
   if (m.sw > m.iw + 1) defeito(`a página ficou mais larga que a tela (${m.sw} em ${m.iw})`);
   if (Math.abs(m.zoom - 1) > 0.02) defeito(`a tela deu zoom (${m.zoom})`);
   if (m.erros.length) defeito('erro na página: ' + m.erros.join(' / '));
