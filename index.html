@@ -29,7 +29,8 @@
 --sai:cubic-bezier(.23,1,.32,1);--gaveta:cubic-bezier(.32,.72,0,1);--meio:cubic-bezier(.77,0,.175,1);--tela:100vh}
 @supports(height:100dvh){:root{--tela:100dvh}}
 *{box-sizing:border-box}
-html{background:var(--azul);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html{background:var(--azul);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+.no-alto{overscroll-behavior:none}
 body{margin:0;color-scheme:light;font:16px/1.5 'Atkinson Hyperlegible Next',system-ui,sans-serif;color:var(--azul);background:var(--azul);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -426,7 +427,7 @@ svg{flex:none;display:block}
 .pc .miolo-certo svg{width:21%;height:21%}
 .pc .fim h1{font-size:46px}
 .pc .fim p{font-size:20px}
-@media(max-height:800px){.pc .folha{--pb:16px;padding-top:18px}.pc .pagina{padding-top:16px}.pc .pq{font-size:31px}.pc .ap{margin-top:3px;font-size:16px}.pc .cartao{margin-top:13px;padding:20px 22px}.pc .corpo{--vao:14px}.pc .d2{gap:13px 18px}.pc .rodape{margin-top:0;padding-top:13px;padding-bottom:13px}.pc .capa{padding-top:130px}.pc .familia>div{min-height:62px}.pc .familia i{width:46px;height:46px}.pc .familia{margin-top:12px}.pc .ft{font-size:44px}.pc .fn{margin:16px 0 8px;font-size:92px}.pc .fn small{font-size:27px}.pc .ff{font-size:19px}.pc .ft.vazio::before{height:47px}.pc .fn.vazio::before{height:83px}.pc .fn.vazio.alvo::after{height:58px}.pc .espiral{width:500px;height:500px;right:-130px;bottom:-200px}.pc .solta{min-height:54px}.pc .bola{width:94px;height:94px;font-size:32px}}
+@media(max-height:800px){.pc .familia>div{padding:4px 0}.pc .folha{--pb:16px;padding-top:18px}.pc .pagina{padding-top:16px}.pc .pq{font-size:31px}.pc .ap{margin-top:3px;font-size:16px}.pc .cartao{margin-top:13px;padding:20px 22px}.pc .corpo{--vao:14px}.pc .d2{gap:13px 18px}.pc .rodape{margin-top:0;padding-top:13px;padding-bottom:13px}.pc .capa{padding-top:130px}.pc .familia>div{min-height:62px}.pc .familia i{width:46px;height:46px}.pc .familia{margin-top:12px}.pc .ft{font-size:44px}.pc .fn{margin:16px 0 8px;font-size:92px}.pc .fn small{font-size:27px}.pc .ff{font-size:19px}.pc .ft.vazio::before{height:47px}.pc .fn.vazio::before{height:83px}.pc .fn.vazio.alvo::after{height:58px}.pc .espiral{width:500px;height:500px;right:-130px;bottom:-200px}.pc .solta{min-height:54px}.pc .bola{width:94px;height:94px;font-size:32px}}
 @media(max-width:1239px){.pc .casa{grid-template-columns:minmax(330px,34vw) minmax(0,1fr)}.pc .capa{padding-left:40px;padding-right:24px}.pc .logo{left:40px;width:210px}.pc .ft{font-size:42px}.pc .fn{gap:0 11px;font-size:78px}.pc .fn small{font-size:20px}.pc .fn b.longa{font-size:46px}.pc .cartao{padding:20px}.pc .gente button{padding-right:12px}.pc .mao{gap:10px}.pc .metas{gap:8px 4px}}
 @media(max-width:1339px){.pc .tur svg{display:none}}
 @media(max-height:700px){.pc .espiral{bottom:-250px}}
@@ -1037,6 +1038,10 @@ addEventListener('scroll', () => {
   if (Math.abs(window.pageYOffset - rolada) < 4) return;
   casa.classList.remove('coberta'); clearTimeout(parou); if (sobra && Date.now() - mexeu < 1500) parou = setTimeout(() => mostraCampo(true), 120);
 }, { passive: true });
+// Parada no alto, puxar a página para baixo não recarrega (o Safari apagaria o que não fica guardado). Rolada, o elástico volta: sem ele, o iPhone
+// pequeno gasta o primeiro toque depois de rolar até o fim, e o Continuar não responde.
+let quieta = 0; const noAlto = () => { const r = document.documentElement.classList; clearTimeout(quieta); if (window.pageYOffset > 1) r.remove('no-alto'); else quieta = setTimeout(() => r.add('no-alto'), 200); };
+addEventListener('scroll', noAlto, { passive: true }); noAlto();
 // Quem arrasta a página manda nela até tocar em outro campo: no iPhone, a barra do Safari muda de altura no meio da rolagem e parece o teclado se abrindo.
 addEventListener('touchmove', () => { dela = true; }, { passive: true });
 function teclado() {

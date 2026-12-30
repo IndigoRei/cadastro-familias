@@ -35,7 +35,7 @@ for (const [tela, width, height, antigo] of TELAS) for (const F of [FAMILIAS['um
   const olha = async (quando) => { telas++; for (const r of await p.evaluate(mede, tela === 'computador')) ruins.set(r, [...(ruins.get(r) || []), `${width}x${height}${antigo ? ' antigo' : ''}, ${F.filhos.length} filho(s), ${quando}`]); };
   p.titulo = async () => {
     const h = await titulo(); if (h === visto) return h;
-    visto = h; await p.waitForTimeout(60); await olha(h);
+    visto = h; await p.waitForTimeout(antigo ? 500 : 60); await olha(h); // no navegador antigo, as margens entram depois: mede a tela já parada
     if (!/laudos|Quantos/.test(h) && (await p.locator('#pagina .ambar:visible').count())) { await t.seguir(p); await olha(h + ' (com aviso)'); }
     return h;
   };

@@ -38,7 +38,7 @@ for (const [aparelho, width, height, letras, numeros] of TELAS) for (const [quem
     const l = p.locator('#pagina input:not([type=file]):not([tabindex="-1"]):visible,#pagina textarea:visible'), n = await l.count();
     for (let i = 0; i < n; i++) {
       const c = l.nth(i), k = await c.getAttribute('data-k'); if (vistos.has(k)) continue; vistos.add(k); campos++;
-      await c.focus(); if (h < height && aparelho === 'iphone') await p.evaluate((x) => setTimeout(() => { const r = document.activeElement.getBoundingClientRect(); scrollTo(0, pageYOffset + r.top + r.height / 2 - x / 2); }, 150), h); await p.waitForTimeout(900);
+      await c.focus(); if (h < height && aparelho === 'iphone') await p.evaluate((x) => setTimeout(() => { const r = document.activeElement.getBoundingClientRect(); scrollTo(0, pageYOffset + r.top + r.height / 2 - x / 2); }, 150), h); await p.waitForTimeout(motor === 'webkit' ? 2600 : 900);
       if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/${width}x${height}-${quem}-${String(campos).padStart(3, '0')}-${k}.png`, clip: { x: 0, y: 0, width, height: h } });
       for (const r of await p.evaluate(mede, h)) ruins.set(r, [...(ruins.get(r) || []), `${aparelho} ${width}x${height}, ${q}`]);
     }
