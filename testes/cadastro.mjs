@@ -451,7 +451,7 @@ teste('a capa escreve o parentesco com os espaços e sem quebrar a palavra', asy
   }
 });
 const cor = async (p, x, y) => { const png = await p.screenshot({ clip: { x, y, width: 1, height: 1 }, scale: 'css' }), dados = []; for (let i = 8; i < png.length;) { const n = png.readUInt32BE(i); if (png.toString('latin1', i + 4, i + 8) === 'IDAT') dados.push(png.subarray(i + 8, i + 8 + n)); i += n + 12; } return [...zlib.inflateSync(Buffer.concat(dados)).subarray(1, 4)].join(); };
-const NA_TELA = () => { const b = document.querySelector('.ambar').getBoundingClientRect(), c = document.activeElement.getBoundingClientRect(); return { rolou: pageYOffset, campo: [c.top, c.bottom], botao: b.bottom }; };
+const NA_TELA = () => { const b = document.querySelector('.ambar').getBoundingClientRect(), c = document.activeElement.getBoundingClientRect(); return { rolou: Math.round(pageYOffset), campo: [Math.round(c.top), Math.round(c.bottom)], botao: Math.round(b.bottom) }; };
 teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que sobra', async ({ abrir }) => {
   for (const [width, height, sobra] of [[390, 699, 389], [375, 553, 293], [430, 745, 437]]) {
     const p = await abrir({ teclado: true, movimento: true, tamanho: { width, height } }); await comecar(p); await p.evaluate((h) => window.sobra(h, 250), sobra); await p.waitForTimeout(500); // o Safari já rolou por conta própria

@@ -16,8 +16,9 @@ const mede = (alto) => {
   if (a === todos[todos.length - 1] && b && !b.hidden && !vista(caixa(b))) ruim.push(`o Continuar fora da vista em ${nome}`);
   for (const raiz of document.querySelectorAll('#ficha,#pagina .pq,#pagina .ap,#pagina .rot')) {
     const anda = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
-    while (anda.nextNode()) { const n = anda.currentNode; if (!n.data.trim() || !n.parentElement.getClientRects().length) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.height && r.bottom > r.height * 0.22 && r.top < r.height * -0.22) ruim.push(`o alto da tela corta "${n.data.trim().slice(0, 24)}" em ${nome}`); }
+    while (anda.nextNode()) { const n = anda.currentNode; if (!n.data.trim() || !n.parentElement.getClientRects().length) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.height && r.bottom > r.height * 0.08 && r.top < r.height * -0.22) ruim.push(`o alto da tela corta "${n.data.trim().slice(0, 24)}" em ${nome}`); }
   }
+  const anel = document.querySelector('#gente .anel'); if (anel && anel.getClientRects().length) { const r = caixa(anel); if (r.bottom > 1 && r.top < r.height * -0.22) ruim.push(`o alto da tela corta a bolinha de quem está no cadastro, em ${nome}`); } // o rabinho do "p" e a beira do anel também contam
   for (const e of document.querySelectorAll('.linha .ft,.linha .fn b,.linha .fn small')) if (e.getClientRects().length && !e.closest('.vazio') && e.scrollWidth > e.clientWidth + 1) ruim.push(`a capa põe reticências em "${e.textContent}" (${nome})`);
   return ruim;
 };

@@ -57,7 +57,9 @@ svg{flex:none;display:block}
 .espiral.cheia .acesa{-webkit-mask:none!important;mask:none!important}
 .miolo-certo{position:absolute;top:0;left:0;width:100%;height:100%;display:grid;place-items:center;color:#fff;opacity:0}
 .espiral.cheia .miolo-certo{opacity:1}
+/* o azul em volta da letra apaga o raio da espiral que passa por trás dela, mais forte no que chega perto da espiral; no número grande, cada letra é um elemento, e a sombra de uma cairia na outra */
 .ficha{position:relative;text-shadow:0 0 9px var(--azul),0 0 3px var(--azul)}
+.fn small,.novo{text-shadow:0 0 9px var(--azul),0 0 5px var(--azul),0 0 3px var(--azul),0 0 3px var(--azul),0 0 2px var(--azul)}
 .ficha button{display:block;text-align:left;color:inherit}
 .ft{font:500 28px/1.15 Lora,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere}
 .fs{margin-top:4px;font:500 16px/1.4 Lora,Georgia,serif;color:rgba(255,255,255,.8)}
@@ -103,7 +105,7 @@ svg{flex:none;display:block}
 .ficha .novo{display:flex;margin-top:4px}
 .confere .familia:last-child{margin-bottom:36px}
 .confere .capa{flex:none;padding-top:112px}
-.familia i,.rostos i{text-shadow:none}
+.familia i,.rostos i,.fn b{text-shadow:none}
 .ft,.fs,.fn,.fn small,.ff{transition:font-size .34s var(--gaveta)}
 .abre *{transition:none} /* na abertura, a letra é medida */
 /* o que cabe na capa depende da altura que sobra para ela: as classes c- vêm do código (cabe) */
@@ -1020,10 +1022,10 @@ const topo = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop;
 function mostraCampo(calma) { // calma: a página só se mexe se precisar
   const a = document.activeElement; if (dela || !sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
   const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0, quer = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
-  const textos = [[topo(ficha), ficha.offsetHeight, capa.offsetHeight], [topo(gente), gente.offsetHeight, topo(gente) + gente.offsetHeight]];
+  const textos = [[topo(ficha), ficha.offsetHeight, capa.offsetHeight], [topo(gente), gente.offsetHeight + 4, topo(gente) + gente.offsetHeight + 4]]; // 4: o anel passa da bolinha
   $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => textos.push([r.top + t, r.height, r.bottom + t])); });
-  // nenhum texto fica cortado ao meio no alto: some a linha inteira (a beira dela é branca)
-  const livre = (y) => textos.reduce((n, [t, alto, ate]) => (t < n - alto * 0.18 && t + alto > n + alto * 0.18 && ate < c - 3 ? ate : n), y);
+  // nenhum texto fica cortado ao meio no alto: some a linha inteira, com o rabinho do "p" e do "g" (a beira de cima dela é branca)
+  const livre = (y) => textos.reduce((n, [t, alto, ate]) => (t < n - alto * 0.18 && t + alto > n + alto * 0.04 && ate < c - 3 ? ate : n), y);
   const esta = window.pageYOffset, serve = calma && esta >= quer - 10 && esta < c - 7 && livre(esta) === esta;
   rolada = serve ? Math.round(esta) : Math.max(0, Math.round(livre(quer))); if (!serve) scrollTo(0, rolada);
   // no iPhone de 2025 em diante, a página continua por trás do relógio: o que subiu fica coberto, com a cor do que está no alto
