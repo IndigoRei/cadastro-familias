@@ -223,7 +223,8 @@ svg{flex:none;display:block}
 .erro>.pil,.erro>.bola{background:#fff;box-shadow:inset 0 0 0 1.5px #d9929b}
 .bola{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--claro);font-size:23px;font-weight:600;transition:background-color .18s,color .18s,transform .14s var(--sai)}
 .quatro{justify-content:space-between}
-.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.duas .pil{white-space:normal;line-height:1.2}
 .duas .pil,.tres .pil{min-height:64px;font-size:19px}
 .duas .msg,.sete .msg,.grade4 .msg,.grade5 .msg,.metas>.msg,.anos .msg{grid-column:1/-1}
 .grade4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -258,6 +259,7 @@ svg{flex:none;display:block}
 .aceite:active{transform:scale(.985)}
 .aceite>i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 2px #7e8ea0;color:#fff;transition:background-color .2s,box-shadow .2s}
 .aceite b{font-weight:600}
+.aceite span{min-width:0;overflow-wrap:anywhere}
 .aceite[aria-checked=true]{background:var(--claro);box-shadow:inset 0 0 0 2px var(--azul)}
 .aceite[aria-checked=true]>i{background:var(--azul);box-shadow:none}
 .erro .aceite{background:var(--erro2);box-shadow:inset 0 0 0 2px var(--erro)}
@@ -404,8 +406,9 @@ svg{flex:none;display:block}
 @media(max-width:1339px){.pc .tur svg{display:none}}
 @media(max-height:700px){.pc .espiral{bottom:-250px}}
 @media(max-width:380px){.espiral{right:-94px}}
+@media(max-width:319px){.metas{grid-template-columns:repeat(2,minmax(0,1fr))}.grade5{grid-template-columns:repeat(4,minmax(0,1fr))}.numcomp{grid-template-columns:minmax(0,1fr)}.sete{gap:4px 2px}.ficha .novo{max-width:calc(100% - 76px)}} /* celular com a letra grande */
 @media(hover:hover) and (pointer:fine){.pil:hover:not([aria-checked=true]),.bola:hover:not([aria-checked=true]),.manso:hover:not([aria-checked=true]),.dica button:hover{background:#d8e5ec}.ambar:hover:not(:disabled){background:#eaaa58}.pc .gente button:hover{background:var(--claro)}.aceite:hover:not([aria-checked=true]){background:#f6f9fb}.txt:hover{color:#0f3f70}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;transition-delay:0ms!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 <noscript><style>.reserva{animation:none}</style></noscript>
 </head>
@@ -649,7 +652,7 @@ const MASCARAS = {
   cep: (v) => { const n = digitos(v).slice(0, 8); return n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n; },
   tel: (v) => {
     if (/^\s*\+/.test(v)) return v; // telefone de fora do Brasil
-    const n = digitos(v).slice(0, 11);
+    const n = digitos(v).replace(/^0+/, '').replace(/^55(?=\d{10})/, '').slice(0, 11); // sem o zero nem o 55 do Brasil
     return n.length > 6 ? `(${n.slice(0, 2)}) ${n.slice(2, n.length - 4)}-${n.slice(n.length - 4)}` : n.length > 2 ? `(${n.slice(0, 2)}) ${n.slice(2)}` : n;
   },
   data: (v) => digitos(v).slice(0, 8).replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{2}\/\d{2})(\d)/, '$1/$2'),
@@ -703,7 +706,7 @@ function endereco() {
 }
 const cep = () => campo('cep', 'CEP', { mascara: 'cep', modo: 'numeric', ph: '00000-000', max: 9, ac: 'postal-code' });
 const rosto = (v, l, nome) => `<button type="button" role="radio" aria-checked="${E.finQuem === v}" data-r="finQuem" data-v="${v}"><i>${l}</i>${nome}</button>`;
-const pagadores = () => `<div class="quem" role="radiogroup" aria-label="Quem cuida dos pagamentos" data-campo="finQuem" data-obr>${rosto('Responsável principal', letras(E.respNome) || ic(IC.pessoa, 28), esc(chama(E.respNome) || 'Você'))}${E.temSegundo === 'Sim' ? rosto('Segundo contato', letras(E.c2Nome) || ic(IC.pessoas, 28), esc(chama(E.c2Nome) || 'Segundo contato')) : ''}${rosto('Outra pessoa', ic(MAIS, 28), 'Outra pessoa')}<span class="msg" role="alert"></span></div>`;
+const pagadores = () => `<div class="quem" role="radiogroup" aria-label="Quem cuida dos pagamentos" data-campo="finQuem" data-obr>${rosto('Responsável principal', esc(letras(E.respNome)) || ic(IC.pessoa, 28), esc(chama(E.respNome) || 'Você'))}${E.temSegundo === 'Sim' ? rosto('Segundo contato', esc(letras(E.c2Nome)) || ic(IC.pessoas, 28), esc(chama(E.c2Nome) || 'Segundo contato')) : ''}${rosto('Outra pessoa', ic(MAIS, 28), 'Outra pessoa')}<span class="msg" role="alert"></span></div>`;
 const outraPaga = () => se('finQuem', 'Segundo contato', `<div class="corpo abaixo">${campo('finCpfSegundo', 'CPF do segundo contato', cpf)}</div>`)
   + se('finQuem', 'Outra pessoa', `<div class="corpo d2 abaixo">${campo('finNome', 'Nome completo', { cap: 1 })}${campo('finCpf', 'CPF', cpf)}${campo('finTelefone', 'WhatsApp', tel)}${campo('finEmail', 'E-mail', mail)}</div>`);
 const segundo = () => `<div class="corpo d2 abaixo">${campo('c2Nome', 'Nome completo', { cap: 1 })}<div>${bloco('Parentesco', parentes('c2Parentesco'))}</div>${campo('c2Telefone', 'WhatsApp', tel)}${campo('c2Email', 'E-mail', com(mail, { livre: 1, confere: 1 }))}</div>`;
@@ -724,7 +727,8 @@ function data(i) {
   const grade = casaData === 'nascDia' ? `<div class="sete" role="radiogroup" aria-label="Dia">${Array.from({ length: diasNo(f.nascMes, f.nascAno) }, (_, d) => toque('bola', dois(d + 1), d + 1)).join('')}</div>`
     : casaData === 'nascMes' ? `<div class="grade3" role="radiogroup" aria-label="Mês">${MESES.map((m, j) => toque('pil', dois(j + 1), m)).join('')}</div>`
       : `<div class="grade4" role="radiogroup" aria-label="Ano">${anos.map((a) => toque('pil', a, a)).join('')}${todos ? '' : '<button type="button" class="pil" data-anos>Outro</button>'}</div>`;
-  return `<div data-campo="f.${i}.nasc" data-obr data-filho="${i}"><div class="casas">${casas.map((x) => `<button type="button" class="${f[x[0]] ? '' : 'nada'}" aria-current="${x[0] === casaData}" data-casa="${x[0]}">${x[1]}</button>`).join('')}</div><span class="msg" role="alert"></span><div class="tabuleiro">${grade}</div></div>`;
+  const torta = nascimento(f) === 'invalida' ? 'Confira a data.' : '';
+  return `<div class="${torta && 'erro'}" data-campo="f.${i}.nasc" data-obr data-filho="${i}"><div class="casas">${casas.map((x) => `<button type="button" class="${f[x[0]] ? '' : 'nada'}" aria-current="${x[0] === casaData}" data-casa="${x[0]}">${x[1]}</button>`).join('')}</div><span class="msg" role="alert">${torta}</span><div class="tabuleiro">${grade}</div></div>`;
 }
 
 /* ---------- as perguntas do telefone, uma por vez ----------
@@ -737,7 +741,7 @@ function noTelefone() {
   const l = [{ id: 'inicio', g: 'i', ic: 'pessoas', h: 'Quantos filhos vocês vão cadastrar?', ap: 'Os que são ou vão ser acompanhados aqui.', c: () => ops('n', [1, 2, 3, 4], { cl: 'ops quatro', b: 'bola', auto: 1, nome: 'Quantos filhos' }) }];
   E.f.forEach((f, i) => {
     const k = `f.${i}.`, g = 'f' + i, outro = E.f[0], nm = esc(chama(f.nome)), q = (x) => l.push(com({ g }, com(x, { id: `${g}.${x.id}` })));
-    q({ id: 'nome', ic: 'sorriso', a: 't', tira: i, h: i ? 'E a próxima criança, como se chama?' : 'Como se chama a criança?', c: () => campo(k + 'nome', '', { nome: 'Nome completo', ph: 'Nome completo', cap: 1 }), b: 1 });
+    q({ id: 'nome', ic: 'sorriso', a: 't', tira: i, h: i ? 'E a próxima criança, como se chama?' : 'Como se chama a criança?', c: () => campo(k + 'nome', '', { nome: 'Nome completo da criança', ph: 'Nome completo', cap: 1 }), b: 1 });
     q({ id: 'nasc', ic: 'bolo', a: 'n', h: nm ? `Quando ${nm} nasceu?` : 'Quando nasceu?', c: () => data(i) });
     const cidades = () => ['Brasília/DF'].concat(i && outro.naturalidade && outro.naturalidade !== 'Brasília/DF' ? [outro.naturalidade] : []);
     q({ id: 'cidade', ic: 'pino', a: 'f', h: nm ? `Onde ${nm} nasceu?` : 'Onde nasceu?', b: 1,
@@ -761,7 +765,7 @@ function noTelefone() {
   if (!E.n) return l;
   const quais = esc(junta(E.f.map((f) => chama(f.nome) || 'a criança')));
   return l.concat([
-    { id: 'r.nome', g: 'r', ic: 'pessoa', a: 't', h: 'E você, como se chama?', c: () => campo('respNome', '', { nome: 'Nome completo', ph: 'Nome completo', ac: 'name', cap: 1 }) + bloco(`Quem é você para ${quais}?`, parentes('respParentesco')), b: 1 },
+    { id: 'r.nome', g: 'r', ic: 'pessoa', a: 't', h: 'E você, como se chama?', c: () => campo('respNome', '', { nome: 'O seu nome completo', ph: 'Nome completo', ac: 'name', cap: 1 }) + bloco(`Quem é você para ${quais}?`, parentes('respParentesco')), b: 1 },
     { id: 'r.contato', g: 'r', ic: 'balao', a: 'f', h: 'Como falamos com você?', c: () => campo('respTelefone', 'WhatsApp', com(tel, { ac: 'tel' })) + campo('respEmail', 'E-mail', com(mail, { ph: 'seuemail@exemplo.com', ac: 'email', dica: 1 })), b: 1 },
     { id: 'r.documentos', g: 'r', ic: 'cracha', h: 'E os seus documentos?', c: () => campo('respCpf', 'CPF', cpf) + campo('respRg', 'RG e órgão emissor', { ph: '1.234.567 SSP/DF', max: 40 }), b: 1 },
     { id: 'r.civil', g: 'r', ic: 'maleta', h: 'Só mais dois dados seus', c: () => bloco('Estado civil', ops('respEstadoCivil', CIVIL, { nome: 'Estado civil' })) + campo('respProfissao', 'Profissão', { livre: 1, max: 80, cap: 1, ac: 'organization-title' }), b: 1 },
@@ -827,7 +831,7 @@ function pessoas() {
   if (E.finQuem === 'Outra pessoa' && limpo(E.finNome)) l.push({ nome: E.finNome, apoio: 'Cuida dos pagamentos', g: 'o' });
   return l;
 }
-const circulo = (x) => `<i ${x.cor ? `style="background:${x.cor};box-shadow:none;color:#062d56"` : ''}>${esc(letras(x.nome))}</i>`;
+const circulo = (x) => `<i ${x.cor ? `style="background:${x.cor};box-shadow:none;color:#062d56"` : ''}>${x.pergunta ? ic(IC.camera) : esc(letras(x.nome))}</i>`;
 function quais() { const l = junta(E.f.map((f) => chama(f.nome) || 'a criança')); return E.n > 1 && l.length > 28 ? `das ${E.n} crianças` : 'de ' + l; }
 // t: o nome; s: o sobrenome; a, n e u: o número grande e o que vem antes e depois; f: a linha de baixo, com o ícone fi
 function daFicha() {
@@ -843,7 +847,8 @@ function daFicha() {
     return { t: p[0], s: p[1], n: parentesco('respParentesco').toLowerCase(), u: quais(), f: mora || (vale('respTelefone') ? E.respTelefone : ''), fi: mora ? 'casa' : 'balao', x: 1 };
   }
   const paga = { 'Responsável principal': E.respNome, 'Segundo contato': E.c2Nome, 'Outra pessoa': E.finNome }[E.finQuem];
-  return Object.assign({ t: 'A família', s: '' }, PC || q.fim ? { familia: pessoas() } : { rostos: pessoas(), f: chama(paga) ? `${chama(paga)} cuida dos pagamentos` : '', fi: 'carteira' });
+  const fotos = { nome: 'Fotos e vídeos', apoio: E.autorizaImagem === 'Sim, autorizo' ? 'Vocês autorizam' : 'Vocês não autorizam', pergunta: 'c.fotos' }; // no computador, a pergunta está na mesma página
+  return Object.assign({ t: 'A família', s: '' }, PC || q.fim ? { familia: pessoas().concat(PC ? [] : fotos) } : { rostos: pessoas(), f: chama(paga) ? `${chama(paga)} cuida dos pagamentos` : '', fi: 'carteira' });
 }
 let antes = {}; // o que a capa já mostra: só o que mudou se mexe
 const ONDE = { nome: 't', respNome: 't', nasc: 'n', data: 'n', respParentesco: 'n', respParentescoOutro: 'n', naturalidade: 'f', escola: 'f', serie: 'f', turno: 'f', respTelefone: 'f', cep: 'f' };
@@ -887,7 +892,7 @@ function pintarFicha(nova) {
   if (q.familia) {
     const r = $('.familia', ficha);
     q.familia.forEach((x, i) => {
-      const html = `${circulo(x)}<span><strong>${esc(x.nome || 'Falta o nome')}</strong><small>${esc(x.apoio)}</small></span>${fim ? `<button type="button" class="txt" data-vai="${x.g}" aria-label="Mudar ${esc(x.nome)}">Mudar</button>` : ''}`;
+      const html = `${circulo(x)}<span><strong>${esc(x.nome || 'Falta o nome')}</strong><small>${esc(x.apoio)}</small></span>${fim ? `<button type="button" class="txt" ${x.pergunta ? `data-pergunta="${x.pergunta}"` : `data-vai="${x.g}"`} aria-label="Mudar ${esc(x.nome)}">Mudar</button>` : ''}`;
       let d = r.children[i]; const nasceu = !d; if (nasceu) { d = document.createElement('div'); r.append(d); }
       if (d.html === html) return;
       d.html = html; d.innerHTML = html; if (nasceu) anima(d, surge(12), { duration: 340, delay: 60 * i, easing: SAI, fill: 'backwards' });
@@ -956,11 +961,18 @@ function mostra(q) {
 }
 // sent: 1 para a frente, -1 para trás; guarda: 'nova' acrescenta um passo ao Voltar do celular, 'mesma' troca o de agora
 let passos = 0, chegou = 0;
+// No iPhone o teclado cobre a página: a capa encolhe, e a tela para onde se veem o campo e o botão que vem depois dele.
+const vv = window.visualViewport; let sobra = 0; // a altura que o teclado aberto deixa (0: fechado)
+function mostraCampo() {
+  const a = document.activeElement; if (!sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
+  scrollTo(0, Math.max(0, a.getBoundingClientRect().bottom + vv.pageTop - vv.offsetTop + 68 - sobra));
+}
 function ir(n, sent, guarda) {
-  clearTimeout(espera); chegou = Date.now();
+  fica(); chegou = Date.now();
   const g0 = atual() && pagina.firstChild ? atual().g : '', h0 = folha.offsetHeight, de = ficha.getBoundingClientRect();
   const velho = g0 && !calmo.matches && pagina.animate && pagina.cloneNode(true);
   pos = n; vez = Math.max(vez, pos); const q = atual(), troca = q.g !== g0;
+  if (q.fim) completando = mudando = false;
   if (q.laudos != null) E.f[q.laudos].viuLaudos = true;
   if (guarda === 'nova') passos++;
   if (guarda) history[guarda === 'nova' ? 'pushState' : 'replaceState']({ pergunta: q.id, passos }, '');
@@ -979,7 +991,7 @@ function ir(n, sent, guarda) {
   const partes = (PC ? [$('.tit', pagina), $('.cartao', pagina)] : [$('.pq', pagina), $('.ap', pagina)].concat(cascata($('.corpo', pagina).children))).concat($('.rodape', pagina)).filter(Boolean);
   partes.forEach((e, i) => anima(e, [{ opacity: 0, transform: PC ? `translateY(${18 * sent}px)` : `translateX(${30 * sent}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: g0 ? i * 32 : 260 + i * 50, easing: SAI, fill: 'backwards' }));
   if (troca) cascata(ficha.children).forEach((e, i) => anima(e, surge(14), { duration: 380, delay: (g0 ? 0 : 160) + i * 55, easing: SAI, fill: 'backwards' }));
-  if (g0) { const c = $('input:not([type=file]),textarea,button', $('.corpo', pagina)); (c && c.tagName !== 'BUTTON' && !c.value ? c : $('.pq', pagina)).focus({ preventScroll: true }); }
+  if (g0) { const c = $('input:not([type=file]),textarea,button', $('.corpo', pagina)); (c && c.tagName !== 'BUTTON' && !c.value ? c : $('.pq', pagina)).focus({ preventScroll: true }); mostraCampo(); }
 }
 function seguir() {
   if (emEnvio || !conferir()) return;
@@ -993,7 +1005,7 @@ function seguir() {
 function voltar() { if (emEnvio) return; if (passos > 0) history.back(); else ir(Math.max(0, pos - 1), -1, 'mesma'); }
 function irPara(g) {
   if (emEnvio) return;
-  const conferindo = !!atual().fim; montar();
+  const conferindo = !!atual().fim; completando = false; montar();
   const n = g === 'c' && (mudando || vez >= L.length - 1) ? L.length - 1 : L.findIndex((q) => q.g === g); if (n < 0) return;
   mudando = (conferindo || mudando) && g !== 'c'; casaData = 'nascDia'; ir(n, n < pos ? -1 : 1, 'nova');
 }
@@ -1002,10 +1014,10 @@ addEventListener('popstate', (e) => {
   if (acabou) return;
   if (emEnvio) { history.pushState({ pergunta: atual().id, passos }, ''); return; }
   const s = e.state || {}; passos = s.passos || 0; casaData = 'nascDia';
-  if (novo && filhoVazio(E.f[E.n - 1])) { E.f.pop(); E.n--; salvar(); }
-  novo = false; if (s.pergunta !== 'voltou') voltou = false;
+  if (novo && filhoVazio(E.f[E.n - 1]) && !(s.pergunta || '').startsWith(`f${E.n - 1}.`)) { E.f.pop(); E.n--; novo = false; salvar(); } // desistiu da criança a mais
+  if (s.pergunta !== 'voltou') voltou = false;
   montar();
-  const n = Math.max(0, L.findIndex((q) => q.id === s.pergunta)); if (L[n].fim) mudando = false;
+  let n = L.findIndex((q) => q.id === s.pergunta); if (n < 0) n = vez >= L.length - 1 ? L.length - 1 : 0; // a pergunta era de uma criança que saiu
   ir(n, n < pos ? -1 : 1);
 });
 
@@ -1023,6 +1035,7 @@ function marcaErro(e, m) {
 function conferir() {
   $$('[data-k]', pagina).forEach((c) => { if (c.value && c.value !== pega(c.dataset.k)) digitou(c); }); // o preenchimento automático de alguns aparelhos não avisa
   if ($('#endereco', pagina) && vale('cep')) { buscaCep(); if (E.endereco === 'busca') return false; } // o endereço ainda está vindo; em 6 segundos os campos abrem de qualquer jeito
+  const l = atual().laudos; if (l != null && E.f[l].preparando) { marcaErro($(`[data-campo="f.${l}.arquivos"]`, pagina), 'Esperem os arquivos terminarem de carregar.'); return false; }
   let primeiro; const faltam = [];
   $$('[data-obr]', pagina).forEach((e) => { if (e.closest('[hidden]')) return; const m = problema(e.dataset.campo); marcaErro(e, m); if (m) { faltam.push(ultimo(e.dataset.campo)); if (m.email) emailsMantidos[m.email] = true; if (!primeiro) primeiro = e; } });
   if (!primeiro) return true;
@@ -1080,12 +1093,15 @@ function cresce(e, h0) {
 }
 function botaoDaPergunta() { const q = atual(), bt = $('.rodape .ambar', pagina); if (!bt || PC || typeof q.b !== 'function') return; const b = q.b(); bt.hidden = !b; if (b) bt.innerHTML = rotulo(q, b); }
 
-let espera; const jaVai = (ms) => { clearTimeout(espera); espera = setTimeout(seguir, calmo.matches ? 120 : ms || 380); };
+// A resposta que anda sozinha leva à próxima pergunta daqui a pouco; mexer nela de novo segura a página.
+let espera = 0;
+const fica = () => { clearTimeout(espera); espera = 0; }, jaVai = (ms) => { fica(); espera = setTimeout(() => { espera = 0; seguir(); }, calmo.matches ? 120 : ms || 380); };
+// Num toque duplo, o segundo toque cairia numa resposta da pergunta (ou da grade da data) que acabou de chegar.
+const cedo = () => Date.now() - chegou < 350;
 const vibra = () => { if (navigator.vibrate) navigator.vibrate(8); };
 pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); });
 pagina.addEventListener('input', (e) => { if (e.target.dataset.k) digitou(e.target); });
-// Quem bate duas vezes no botão não pula a pergunta que acabou de chegar.
-pagina.addEventListener('submit', (e) => { e.preventDefault(); if (Date.now() - chegou > 250) seguir(); });
+pagina.addEventListener('submit', (e) => { e.preventDefault(); if (!cedo()) seguir(); });
 pagina.addEventListener('change', (e) => { if (e.target.dataset.arq) { receber(+e.target.dataset.arq, e.target.files); e.target.value = ''; } });
 pagina.addEventListener('keydown', (e) => {
   const t = e.target;
@@ -1102,10 +1118,10 @@ pagina.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b || emEnvio) return; const d = b.dataset;
+  const b = e.target.closest('button'); if (!b || emEnvio || (e.detail && cedo())) return; const d = b.dataset; // detail 0: veio do teclado
   if ('volta' in d) voltar();
   else if (d.vai) irPara(d.vai);
-  else if (d.pergunta) { montar(); const acha = (id) => L.findIndex((q) => q.id === id), n = Math.max(acha(d.pergunta), acha(d.pergunta.replace('cpf', 'nome'))); completando = true; ir(n, -1, 'nova'); }
+  else if (d.pergunta) { montar(); const acha = (id) => L.findIndex((q) => q.id === id), n = Math.max(acha(d.pergunta), acha(d.pergunta.replace('cpf', 'nome'))); if (atual().fim) mudando = true; else completando = true; ir(n, -1, 'nova'); }
   else if ('mais' in d) { E.n++; E.f.push(filho()); salvar(); montar(); mudando = novo = true; ir(L.findIndex((q) => q.g === 'f' + (E.n - 1)), 1, 'nova'); }
   else if ('limpa' in d) { limparRascunho(); E = vazio(); voltou = completando = false; vez = 0; antes = {}; montar(); ir(0, 1, 'mesma'); }
   else if (d.sai) tirar(b, [+d.sai]);
@@ -1115,13 +1131,13 @@ document.addEventListener('click', (e) => {
   else if (d.m) { vibra(); const l = pega(d.m), i = l.indexOf(d.v); if (i < 0) l.push(d.v); else l.splice(i, 1); b.setAttribute('aria-checked', i < 0); marcaErro(b.closest('[data-campo]'), ''); salvar(); pintarFicha(); }
   else if (d.x) marcou(b);
   else if ('anos' in d) { maisAnos = true; trocaData(); }
-  else if (d.casa) { casaData = d.casa; trocaData(); }
+  else if (d.casa) { fica(); casaData = d.casa; trocaData(); }
   else if (d.d) escolheuData(b);
   else if ('corrige' in d) { E.endereco = 'manual'; pintaEndereco('logradouro'); }
   else if (d.tira) { const p = d.tira.split('.'); E.f[+p[0]].arquivos.splice(+p[1], 1); pintaArqs(+p[0], ''); }
 });
 function escolheu(b, comDedo) {
-  vibra(); const k = b.dataset.r, v = k === 'n' ? +b.dataset.v : b.dataset.v;
+  fica(); vibra(); const k = b.dataset.r, v = k === 'n' ? +b.dataset.v : b.dataset.v;
   if (k === 'n' && v < E.n) { tirar(b, E.f.map((_, i) => i).slice(v)); return; }
   poe(k, v); if (k === 'n') { while (E.f.length < v) E.f.push(filho()); salvar(); }
   $$(`[data-r="${k}"]`, pagina).forEach((x) => x.setAttribute('aria-checked', x === b));
@@ -1134,13 +1150,14 @@ function escolheu(b, comDedo) {
   if (!PC || comDedo) { const a = $$(`[data-se="${k}"]:not([hidden]) input,[data-se="${k}"]:not([hidden]) textarea`, pagina).find((x) => !x.value); if (a) { a.focus({ preventScroll: true }); a.scrollIntoView({ block: PC ? 'nearest' : 'center', behavior: calmo.matches ? 'auto' : 'smooth' }); } }
 }
 function marcou(b) {
-  vibra(); const k = b.dataset.x, v = !pega(k); poe(k, v); b.setAttribute('aria-checked', v);
+  const k = b.dataset.x, v = !pega(k); if (!v && espera) return; // segundo toque de um toque duplo
+  vibra(); poe(k, v); b.setAttribute('aria-checked', v);
   if (ultimo(k) !== 'semCpf') { marcaErro(b.closest('[data-campo]'), ''); pintarFicha(); return; }
   const kc = k.replace('semCpf', 'cpf'), i = $(`[data-k="${kc}"]`, pagina); if (v) { poe(kc, ''); i.value = ''; }
   marcaErro(i.closest('[data-campo]'), ''); depois(kc); if (v && 'auto' in b.dataset) jaVai();
 }
 function escolheuData(b) {
-  vibra(); const i = +b.closest('[data-filho]').dataset.filho, f = E.f[i], parte = b.dataset.d; poe(`f.${i}.${parte}`, b.dataset.v); b.setAttribute('aria-checked', 'true');
+  fica(); vibra(); const i = +b.closest('[data-filho]').dataset.filho, f = E.f[i], parte = b.dataset.d; poe(`f.${i}.${parte}`, b.dataset.v); b.setAttribute('aria-checked', 'true');
   const falta = ['nascDia', 'nascMes', 'nascAno'].find((c) => !f[c]);
   if (!falta && nascimento(f) === 'invalida') { const existe = +f.nascDia <= diasNo(f.nascMes, f.nascAno); if (!existe) f.nascDia = ''; casaData = existe ? 'nascAno' : 'nascDia'; trocaData(); marcaErro($('[data-filho]', pagina), existe ? 'Confira a data.' : 'Esse mês não tem esse dia.'); return; }
   f.data = falta ? '' : nascimento(f); pintarFicha();
@@ -1149,7 +1166,7 @@ function escolheuData(b) {
 }
 function trocaData() {
   const c = $('[data-filho]', pagina); if (!c) return;
-  c.outerHTML = data(+c.dataset.filho); anima($('.tabuleiro', pagina).firstChild, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SAI }); $('.tabuleiro button', pagina).focus({ preventScroll: true });
+  c.outerHTML = data(+c.dataset.filho); chegou = Date.now(); anima($('.tabuleiro', pagina).firstChild, [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SAI }); $('.tabuleiro button', pagina).focus({ preventScroll: true });
 }
 
 /* ---------- tirar uma criança: a que já tem resposta só sai com o "Tirar" ---------- */
@@ -1176,7 +1193,7 @@ let ultimoCep = '', relogioCep;
 function pintaEndereco(foco) {
   const e = $('#endereco', pagina); if (!e) return; const h0 = folha.offsetHeight; e.outerHTML = endereco(); cresce($('#endereco', pagina), h0); pintarFicha();
   const c = $('[data-campo="cep"] .cx', pagina); if (c) c.classList.toggle('buscando', E.endereco === 'busca');
-  if (foco) { const i = $(`[data-k="${foco}"]`, pagina); if (i) i.focus({ preventScroll: PC }); }
+  const a = document.activeElement.dataset.k; if (foco && (!a || a === 'cep')) { const i = $(`[data-k="${foco}"]`, pagina); if (i) i.focus({ preventScroll: PC }); } // só se a família ainda não foi a outro campo
 }
 function buscaCep() {
   const c = digitos(E.cep); if (c === ultimoCep && E.endereco) return;
@@ -1201,17 +1218,20 @@ function lerBase64(arquivo) {
 function comprimir(arquivo) {
   return new Promise((ok, falha) => {
     const url = URL.createObjectURL(arquivo), img = new Image();
+    const naoAbriu = () => { URL.revokeObjectURL(url); falha(new Error(`Não conseguimos abrir "${arquivo.name}". Envie em PDF ou JPG, ou anexe um print da tela com a imagem aberta.`)); };
     img.onload = () => {
-      URL.revokeObjectURL(url);
-      const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-      const base64 = c.toDataURL('image/jpeg', 0.85).split(',')[1]; ok({ base64, tipo: 'image/jpeg', bytes: Math.round(base64.length * 0.75), nome: arquivo.name.replace(/\.[^.]+$/, '') + '.jpg' });
+      try {
+        const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        const base64 = c.toDataURL('image/jpeg', 0.85).split(',')[1]; if (!base64) { naoAbriu(); return; } // faltou memória no aparelho
+        URL.revokeObjectURL(url); ok({ base64, tipo: 'image/jpeg', bytes: Math.round(base64.length * 0.75), nome: arquivo.name.replace(/\.[^.]+$/, '') + '.jpg' });
+      } catch (e) { naoAbriu(); }
     };
-    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error(`Não conseguimos abrir "${arquivo.name}". Envie em PDF ou JPG, ou anexe um print da tela com a imagem aberta.`)); };
-    img.src = url;
+    img.onerror = naoAbriu; img.src = url;
   });
 }
 function preparar(a) {
+  if (!a.size) return Promise.reject(new Error(`"${a.name}" está vazio.`));
   if (a.type === 'application/pdf' || /\.pdf$/i.test(a.name)) return a.size > MAX_MB * 1048576 ? Promise.reject(new Error(`"${a.name}" passa de ${MAX_MB} MB.`)) : lerBase64(a).then((base64) => ({ base64, tipo: 'application/pdf', bytes: a.size, nome: a.name }));
   if (/^image\//.test(a.type) || /\.(jpe?g|png|heic|heif)$/i.test(a.name)) return a.size > 40 * 1048576 ? Promise.reject(new Error(`"${a.name}" é grande demais.`)) : comprimir(a);
   return Promise.reject(new Error(`"${a.name}" não é PDF nem foto.`));
@@ -1228,6 +1248,7 @@ function receber(i, lista) {
   });
 }
 function pintaArqs(i, erro) { const e = $(`[data-campo="f.${i}.arquivos"]`, pagina); if (!e) return; e.outerHTML = laudos(i); marcaErro($(`[data-campo="f.${i}.arquivos"]`, pagina), erro); botaoDaPergunta(); }
+['dragover', 'drop'].forEach((t) => addEventListener(t, (e) => e.preventDefault())); // arquivo solto fora da caixa não abre no lugar da página
 ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((t) => pagina.addEventListener(t, (e) => {
   const s = e.target.closest('[data-solta]'); if (!s) return; e.preventDefault();
   s.classList.toggle('sobre', t === 'dragenter' || t === 'dragover'); if (t === 'drop' && e.dataTransfer.files) receber(+s.dataset.solta, e.dataTransfer.files);
@@ -1336,6 +1357,7 @@ function acabar(nome) {
   if (PC) anima(capa, [{ clipPath: 'inset(0 62% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 620, easing: MEIO });
   anima(espiral, [{ transform: `translate(${x}px,${y}px) scale(${de.width / para.width})` }, { transform: 'none' }], { duration: 820, easing: MEIO });
   setTimeout(() => { espiral.classList.add('cheia', 'rodando', 'riscado'); anima($('.miolo-certo', espiral), [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SAI }); }, calmo.matches ? 0 : 820);
+  if (passos > 0) history.go(-passos); // um Voltar só já sai da página
   $('h1', f).tabIndex = -1; $('h1', f).focus({ preventScroll: true });
   Array.from(f.children).forEach((e, i) => anima(e, surge(14), { duration: 420, delay: 760 + i * 80, easing: SAI, fill: 'backwards' }));
 }
@@ -1353,8 +1375,12 @@ const mudouTamanho = () => {
 };
 if (larga.addEventListener) larga.addEventListener('change', mudouTamanho); else larga.addListener(mudouTamanho);
 if (window.ResizeObserver) new ResizeObserver(cabe).observe(capa);
-const vv = window.visualViewport; // com o teclado aberto, a folha fica à vista
-if (vv) vv.addEventListener('resize', () => { if (PC) return; if (vv.height < innerHeight - 120) casa.style.setProperty('--alt', vv.height + 'px'); else casa.style.removeProperty('--alt'); });
+if (vv) vv.addEventListener('resize', () => {
+  if (PC || vv.scale > 1.05) return; // zoom com dois dedos não é teclado
+  sobra = vv.height < document.documentElement.clientHeight - 120 ? vv.height : 0;
+  if (sobra) casa.style.setProperty('--alt', sobra + 'px'); else casa.style.removeProperty('--alt');
+  mostraCampo();
+});
 // Acorda o servidor enquanto a família preenche, para o envio ser rápido.
 fetch(URL_SERVIDOR, { credentials: 'omit' }).catch(() => {});
 })();

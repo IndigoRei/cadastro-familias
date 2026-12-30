@@ -31,8 +31,8 @@ export async function preparar(motor = 'chromium') {
   const casa = `http://127.0.0.1:${servidor.address().port}/`;
   const navegador = await playwright[motor].launch();
 
-  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham
-  async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento, antigo } = {}) {
+  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham; teclado: um teclado de iPhone de mentira (sobra(altura) na página)
+  async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento, antigo, teclado } = {}) {
     const cel = tela === 'celular';
     const contexto = await navegador.newContext({
       viewport: tamanho || (cel ? { width: 390, height: 844 } : { width: 1440, height: 900 }), deviceScaleFactor: cel ? 2 : 1,
@@ -61,13 +61,22 @@ export async function preparar(motor = 'chromium') {
       delete window.ResizeObserver; delete Element.prototype.animate; delete HTMLElement.prototype.inert; delete Array.prototype.at; delete String.prototype.replaceAll; delete Object.hasOwn; delete window.structuredClone;
       Object.defineProperty(window, 'visualViewport', { value: undefined }); CSS.supports = () => false; const antes = window.matchMedia; window.matchMedia = (q) => { const m = antes.call(window, q); return { matches: m.matches, media: q, addListener: (f) => m.addEventListener('change', f) }; };
     });
+    if (teclado) await contexto.addInitScript(() => {
+      const v = new EventTarget(); Object.assign(v, { height: innerHeight, offsetTop: 0, scale: 1 }); Object.defineProperty(v, 'pageTop', { get: () => v.offsetTop + window.pageYOffset }); Object.defineProperty(window, 'visualViewport', { value: v }); window.rolou = [];
+      ['scrollTo', 'scrollBy'].forEach((n) => { const f = window[n].bind(window); window[n] = (...a) => { window.rolou.push([n, ...a]); f(...a); }; });
+      window.sobra = (h, offsetTop) => { Object.assign(v, { height: h, offsetTop: offsetTop || 0 }); window.rolou = []; v.dispatchEvent(new Event('resize')); };
+    });
     if (relogio) await p.clock.install();
     await p.goto(casa);
     await p.waitForTimeout(250);
     p.titulo = () => p.locator('#pagina .pq').innerText();
     p.guardado = () => p.evaluate(() => localStorage.getItem('indigo-cadastro-familias-v1'));
     p.erro = () => p.locator('#pagina .erro .msg:visible').allInnerTexts().then((l) => l.map((x) => x.trim()));
-    p.toca = async (s) => { const l = p.locator(s); await (cel ? l.tap() : l.click()); await p.waitForTimeout(60); };
+    // A página ignora toques logo que a pergunta troca (toque duplo): quem testa espera como uma pessoa.
+    p.chegou = Date.now(); p.pausa = () => p.waitForTimeout(Math.max(0, 380 - (Date.now() - p.chegou)));
+    const onde = () => p.evaluate(() => (history.state || {}).pergunta);
+    p.toca = async (s) => { const l = p.locator(s), antes = await onde(); await p.pausa(); await (cel ? l.tap() : l.click()); await p.waitForTimeout(60); if (await onde() !== antes) p.chegou = Date.now(); };
+    const volta = p.goBack.bind(p); p.goBack = async () => { await volta(); p.chegou = Date.now() + 100; };
     p.valor = (k) => p.locator(`#pagina [data-k="${k}"]:visible`).inputValue();
     p.ondeEsta = () => p.evaluate(() => { const a = document.activeElement; return a.dataset.k || a.dataset.v || a.className || a.tagName; });
     return p;
@@ -77,24 +86,21 @@ export async function preparar(motor = 'chromium') {
 
 /* ---------- a família responde, pela tela ---------- */
 const campo = (p, k) => p.locator(`#pagina [data-k="${k}"]:visible`);
-export const escolhe = async (p, k, v) => { const b = p.locator(`#pagina [data-r="${k}"][data-v="${v}"]`); await (p.cel ? b.tap() : b.click()); };
+export const escolhe = (p, k, v) => p.toca(`#pagina [data-r="${k}"][data-v="${v}"]`);
 export const escreve = async (p, k, v) => { if (v === '' || v === undefined) return; await campo(p, k).fill(''); await campo(p, k).pressSequentially(String(v)); };
-export const marca = async (p, k) => { const b = p.locator(`#pagina [data-x="${k}"]`); await (p.cel ? b.tap() : b.click()); };
-// espera como uma pessoa: a segunda batida seguida no botão não vale
-export const seguir = async (p) => { await p.waitForTimeout(260); await p.toca('#pagina .ambar:visible'); };
+export const marca = (p, k) => p.toca(`#pagina [data-x="${k}"]`);
+export const seguir = (p) => p.toca('#pagina .ambar:visible');
 export async function chega(p, texto) {
-  for (let i = 0; i < 60; i++) { if ((await p.titulo()).includes(texto)) return p.waitForTimeout(60); await p.waitForTimeout(50); }
+  for (let i = 0; i < 60; i++) { if ((await p.titulo()).includes(texto)) { p.chegou = Date.now(); return p.waitForTimeout(60); } await p.waitForTimeout(50); }
   throw new Error(`não chegou em "${texto}"; está em "${await p.titulo()}", com erro ${JSON.stringify(await p.erro())}`);
 }
 const chama = (n) => (/^Maria Clara/.test(n) ? 'Maria Clara' : n.split(' ')[0]);
 
+export async function nasceu(p, d) { for (const [i, v] of d.entries()) { await p.toca(`#pagina [data-d="${['nascDia', 'nascMes', 'nascAno'][i]}"][data-v="${v}"]`); p.chegou = Date.now() + 120; } }
 export async function criancaNoCelular(p, x, i, ate) {
   const k = `f.${i}.`, n = chama(x.nome);
   await escreve(p, k + 'nome', x.nome); await seguir(p); await chega(p, `Quando ${n} nasceu?`);
-  const toca = (s) => p.locator(s).tap();
-  await toca(`#pagina [data-d="nascDia"][data-v="${x.nasc[0]}"]`); await p.waitForTimeout(200);
-  await toca(`#pagina [data-d="nascMes"][data-v="${x.nasc[1]}"]`); await p.waitForTimeout(200);
-  await toca(`#pagina [data-d="nascAno"][data-v="${x.nasc[2]}"]`); await chega(p, `Onde ${n} nasceu?`);
+  await nasceu(p, x.nasc); await chega(p, `Onde ${n} nasceu?`);
   await escreve(p, k + 'naturalidade', x.naturalidade); await seguir(p); await chega(p, `Qual é o CPF de ${n}?`);
   if (ate === 'cpf') return;
   if (x.cpf) { await escreve(p, k + 'cpf', x.cpf); await seguir(p); } else await marca(p, k + 'semCpf');
@@ -139,12 +145,12 @@ async function segundo(p, s) { await escreve(p, 'c2Nome', s.nome); await escolhe
 async function paga(p, f) { if (f.quem === 'Segundo contato') return escreve(p, 'finCpfSegundo', f.cpf); await escreve(p, 'finNome', f.nome); await escreve(p, 'finCpf', f.cpf); await escreve(p, 'finTelefone', f.tel); await escreve(p, 'finEmail', f.email); }
 
 export async function noCelular(p, F) {
-  await p.locator(`#pagina .bola[data-v="${F.filhos.length}"]`).tap();
+  await p.toca(`#pagina .bola[data-v="${F.filhos.length}"]`);
   for (const [i, x] of F.filhos.entries()) { await chega(p, i ? 'E a próxima criança' : 'Como se chama a criança?'); await criancaNoCelular(p, x, i); }
   await familiaNoCelular(p, F);
 }
 export async function noComputador(p, F) {
-  await p.locator(`#pagina .bola[data-v="${F.filhos.length}"]`).click();
+  await p.toca(`#pagina .bola[data-v="${F.filhos.length}"]`);
   for (const [i, x] of F.filhos.entries()) {
     const k = `f.${i}.`;
     await chega(p, 'Quem vem?'); await escreve(p, k + 'nome', x.nome); await escreve(p, k + 'data', x.nasc.join('')); await escreve(p, k + 'naturalidade', x.naturalidade);
