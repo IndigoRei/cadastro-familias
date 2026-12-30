@@ -1,12 +1,12 @@
 // Mede as telas em vários tamanhos, com nomes compridos, vazias, com aviso de erro e preenchidas: nada encosta, nada passa da
-// largura, todo toque tem 42 px ou mais (menos nos dias, em telas de 320 para baixo; 277 é um celular de 360 com a letra a 130%) e, no computador, o Continuar fica à vista. Uso: node testes/medidas.mjs [webkit] [390x664]
+// largura, todo toque tem 42 px ou mais (menos nos dias, em telas de 320 para baixo; 277 é um celular de 360 com a letra a 130%; o 1 no fim é um navegador de 2020) e, no computador, o Continuar fica à vista. Uso: node testes/medidas.mjs [webkit] [390x664]
 import * as t from './base.mjs';
 import { FAMILIAS } from './familias.mjs';
 
 const args = process.argv.slice(2), motor = args[0] === 'webkit' ? args.shift() : 'chromium', so = args[0];
 const DOIS = FAMILIAS['dois filhos, tudo "Sim", laudos e o segundo contato paga'], [a, b] = DOIS.filhos;
 const QUATRO = { ...DOIS, filhos: [a, b, { ...b, nome: 'Isabella Vasconcelos Cavalcanti', cpf: '' }, { ...a, nome: 'Lis Furtado', arquivos: [] }] };
-const TELAS = [['celular', 277, 492], ['celular', 320, 568], ['celular', 360, 640], ['celular', 390, 440], ['celular', 390, 664], ['celular', 390, 844], ['celular', 430, 932], ['celular', 820, 1180], ['computador', 1024, 768], ['computador', 1280, 720], ['computador', 1366, 650], ['computador', 1440, 900], ['computador', 1920, 1080]];
+const TELAS = [['celular', 277, 492], ['celular', 320, 568], ['celular', 360, 640], ['celular', 390, 440], ['celular', 390, 664], ['celular', 390, 844], ['celular', 430, 932], ['celular', 820, 1180], ['celular', 320, 568, 1], ['celular', 360, 685, 1], ['celular', 390, 664, 1], ['computador', 1024, 768], ['computador', 1280, 720], ['computador', 1366, 650], ['computador', 1440, 900], ['computador', 1920, 1080]];
 const ruins = new Map(); let telas = 0;
 
 const mede = (pc) => {
@@ -29,10 +29,10 @@ const mede = (pc) => {
 };
 
 const base = await t.preparar(motor);
-for (const [tela, width, height] of TELAS) for (const F of [FAMILIAS['um filho, tudo "Não"'], DOIS, QUATRO]) {
-  if (so && so !== `${width}x${height}`) continue;
-  const p = await base.abrir({ tela, tamanho: { width, height } }), titulo = p.titulo; let visto = '';
-  const olha = async (quando) => { telas++; for (const r of await p.evaluate(mede, tela === 'computador')) ruins.set(r, [...(ruins.get(r) || []), `${width}x${height}, ${F.filhos.length} filho(s), ${quando}`]); };
+for (const [tela, width, height, antigo] of TELAS) for (const F of [FAMILIAS['um filho, tudo "Não"'], DOIS, QUATRO]) {
+  if (so && so !== `${width}x${height}${antigo ? 'a' : ''}`) continue;
+  const p = await base.abrir({ tela, tamanho: { width, height }, antigo }), titulo = p.titulo; let visto = '';
+  const olha = async (quando) => { telas++; for (const r of await p.evaluate(mede, tela === 'computador')) ruins.set(r, [...(ruins.get(r) || []), `${width}x${height}${antigo ? ' antigo' : ''}, ${F.filhos.length} filho(s), ${quando}`]); };
   p.titulo = async () => {
     const h = await titulo(); if (h === visto) return h;
     visto = h; await p.waitForTimeout(60); await olha(h);

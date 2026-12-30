@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 import * as t from './base.mjs';
 import { FAMILIAS } from './familias.mjs';
 
@@ -390,11 +391,22 @@ teste('o leitor de tela diz de quem é o nome', async ({ abrir }) => {
   const p = await abrir({ rascunho: RASCUNHO({ aprendizes: semCpf(), familia: { qtdAprendizes: '1' } }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E você'); assert.equal(await p.getByRole('textbox', { name: 'O seu nome completo' }).count(), 1);
   const outra = await abrir(); await comecar(outra); assert.equal(await outra.getByRole('textbox', { name: 'Nome completo da criança' }).count(), 1);
 });
+teste('a capa escreve o parentesco com os espaços e sem quebrar a palavra', async ({ abrir }) => {
+  for (const [tamanho, tela] of [[{ width: 320, height: 568 }, 'celular'], [{ width: 390, height: 664 }, 'celular'], [undefined, 'computador']]) for (const familia of [{ respParentesco: 'Avó ou avô' }, { respParentesco: 'Outro', respParentescoOutro: 'Responsável legal' }]) {
+    const p = await abrir({ tela, tamanho, rascunho: RASCUNHO({ aprendizes: semCpf(), familia: { qtdAprendizes: '1', respNome: 'Vera Furtado', ...familia } }) }); await seguir(p);
+    if (p.cel) { await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'Como falamos'); } else { await chega(p, 'O que devemos saber'); for (const q of ['preocupacao', 'diagnostico', 'historico']) await escolhe(p, `f.0.${q}`, 'Não'); await seguir(p); await p.waitForTimeout(300); }
+    const letras = await p.evaluate(() => [...document.querySelector('.fn b').textContent].map((c, i, todas) => { const r = document.createRange(), anda = document.createTreeWalker(document.querySelector('.fn b'), NodeFilter.SHOW_TEXT); let k = i; while (anda.nextNode()) { if (k < anda.currentNode.length) { r.setStart(anda.currentNode, k); r.setEnd(anda.currentNode, k + 1); break; } k -= anda.currentNode.length; } const q = r.getBoundingClientRect(); return { c, x: q.left, fim: q.right, y: q.top }; }));
+    assert.equal(letras.map((l) => l.c).join(''), (familia.respParentescoOutro || familia.respParentesco).toLowerCase());
+    letras.forEach((l, i) => { const antes = letras[i - 1], seguinte = letras[i + 1]; if (l.c === ' ') assert.ok(Math.abs(seguinte.y - antes.y) > 5 || seguinte.x - antes.fim > 4, `${tela}: "${antes.c}" e "${seguinte.c}" grudados`); else if (antes && antes.c !== ' ') assert.ok(Math.abs(l.y - antes.y) < 5, `${tela} ${tamanho && tamanho.width}: a palavra quebrou em "${antes.c}${l.c}"`); });
+  }
+});
+const cor = async (p, x, y) => { const png = await p.screenshot({ clip: { x, y, width: 1, height: 1 }, scale: 'css' }), dados = []; for (let i = 8; i < png.length;) { const n = png.readUInt32BE(i); if (png.toString('latin1', i + 4, i + 8) === 'IDAT') dados.push(png.subarray(i + 8, i + 8 + n)); i += n + 12; } return [...zlib.inflateSync(Buffer.concat(dados)).subarray(1, 4)].join(); };
 const NA_TELA = () => { const b = document.querySelector('.ambar').getBoundingClientRect(), c = document.activeElement.getBoundingClientRect(), r = window.rolou.slice(-1)[0], y = pageYOffset - r[2]; return { rolou: r, campo: [c.top + y, c.bottom + y], botao: b.bottom + y }; }; // onde ficam depois de a página rolar
 teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que sobra', async ({ abrir }) => {
   for (const [width, height, sobra] of [[390, 664, 374], [375, 553, 293], [430, 745, 437]]) {
     const p = await abrir({ teclado: true, movimento: true, tamanho: { width, height } }); await comecar(p); await p.evaluate((h) => { scrollTo(0, 0); window.sobra(h, 250); }, sobra);
     const r = await p.evaluate(NA_TELA); assert.equal(r.rolou[0], 'scrollTo'); assert.ok(r.campo[0] > 60 && r.botao <= sobra + 1, `${width}x${height}: ${JSON.stringify(r)}`);
+    const abaixo = await cor(p, width / 2, sobra + 30); assert.equal(abaixo, '255,255,255', `${width}x${height}: a folha branca continua por trás da barra do teclado; está ${abaixo}`);
     await p.evaluate((h) => window.sobra(h), height); await p.waitForTimeout(60); assert.equal(await p.evaluate(() => document.querySelector('#casa').offsetHeight), height);
   }
   const p = await abrir({ teclado: true }); await comecar(p); await p.evaluate(() => { visualViewport.scale = 2; window.sobra(332, 100); }); assert.equal(await p.evaluate(() => document.querySelector('#casa').style.getPropertyValue('--alt')), '', 'zoom com dois dedos não é teclado');

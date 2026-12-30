@@ -58,6 +58,7 @@ export async function preparar(motor = 'chromium') {
     });
     if (rascunho) await contexto.addInitScript((r) => { if (!sessionStorage.posto) { sessionStorage.posto = 1; localStorage.setItem('indigo-cadastro-familias-v1', r); } }, JSON.stringify(rascunho));
     if (antigo) await contexto.addInitScript(() => {
+      addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-wrap:wrap!important}'; document.head.append(e); }); // o texto equilibrado é de 2023
       delete window.ResizeObserver; delete Element.prototype.animate; delete HTMLElement.prototype.inert; delete Array.prototype.at; delete String.prototype.replaceAll; delete Object.hasOwn; delete window.structuredClone;
       Object.defineProperty(window, 'visualViewport', { value: undefined }); CSS.supports = () => false; const antes = window.matchMedia; window.matchMedia = (q) => { const m = antes.call(window, q); return { matches: m.matches, media: q, addListener: (f) => m.addEventListener('change', f) }; };
     });
