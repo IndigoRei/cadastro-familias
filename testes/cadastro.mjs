@@ -341,7 +341,7 @@ teste('toque duplo no "Não" da saúde não abre a galeria dos laudos', async ({
   let abriu = 0; p.on('filechooser', () => { abriu++; }); const c = await p.locator('[data-solta]').boundingBox(); await p.touchscreen.tap(c.x + c.width / 2, c.y + 20); await p.waitForTimeout(500); assert.equal(abriu, 0); await p.touchscreen.tap(c.x + c.width / 2, c.y + 20); await p.waitForTimeout(300); assert.equal(abriu, 1);
 });
 teste('toque duplo em "Ainda não tem CPF" segue, sem desmarcar', async ({ abrir }) => {
-  const p = await abrir({ movimento: true }); await comecar(p); await t.criancaNoCelular(p, HEITOR, 0, 'cpf'); await bate(p, '[data-x="f.0.semCpf"]', 200); await chega(p, 'Onde Heitor estuda?'); await p.goBack(); await chega(p, 'Qual é o CPF'); await p.waitForTimeout(400); assert.equal(await p.locator('[data-x="f.0.semCpf"]').getAttribute('aria-checked'), 'true');
+  const p = await abrir({ movimento: true }); await comecar(p); await t.criancaNoCelular(p, HEITOR, 0, 'cpf'); await bate(p, '[data-x="f.0.semCpf"]', 200); await chega(p, 'Onde Heitor estuda?'); await p.goBack(); await chega(p, 'Qual é o CPF'); await p.waitForTimeout(400); assert.equal(await p.locator('#pagina [data-x="f.0.semCpf"]').getAttribute('aria-checked'), 'true');
 });
 teste('tocar de novo na data, para corrigir, segura a página', async ({ abrir }) => {
   const p = await abrir({ movimento: true }); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?'); await t.nasceu(p, ['14', '06', '2016']);
