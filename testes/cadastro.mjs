@@ -146,6 +146,18 @@ teste('o CPF de quem paga, trocado depois, não acusa o da criança', async ({ a
 });
 
 /* ---------- nome, data e e-mail ---------- */
+teste('o teclado do celular põe maiúscula em toda palavra, e o "de" do nome volta a ser minúsculo', async ({ abrir }) => {
+  const p = await abrir(); await comecar(p); await escreve(p, 'f.0.nome', 'Davi De Souza E Silva Dos Santos'); assert.equal(await p.locator('[data-k="f.0.nome"]').inputValue(), 'Davi De Souza E Silva Dos Santos', 'não mexe no que está sendo escrito');
+  await seguir(p); await chega(p, 'Quando Davi nasceu?'); assert.equal(await p.locator('.fs').innerText(), 'de Souza e Silva dos Santos'); assert.equal((await guardados(p)).aprendizes[0].nome, 'Davi de Souza e Silva dos Santos');
+  await t.nasceu(p, HEITOR.nasc); await chega(p, 'Onde Davi nasceu?'); await escreve(p, 'f.0.naturalidade', 'Rio De Janeiro/RJ'); await seguir(p); await chega(p, 'Qual é o CPF'); await escreve(p, 'f.0.cpf', HEITOR.cpf); await seguir(p); await chega(p, 'Onde Davi estuda?'); await escreve(p, 'f.0.escola', 'Escola Classe E Do Lago Sul'); await seguir(p); await chega(p, 'Em que ano');
+  const g = (await guardados(p)).aprendizes[0]; assert.equal(g.naturalidade, 'Rio de Janeiro/RJ'); assert.equal(g.escola, 'Escola Classe E do Lago Sul', 'fora dos nomes, a letra E pode ser de um bloco ou de uma turma');
+});
+teste('com a letra grande do aparelho, o exemplo dentro da caixa de texto aparece inteiro', async ({ abrir }) => {
+  const p = await abrir({ antigo: true, tamanho: { width: 360, height: 656 }, rascunho: RASCUNHO({ aprendizes: RASCUNHO().aprendizes.map((a) => ({ ...a, semCpf: true, objetivos: '', metas: [] })) }) }); await p.addStyleTag({ content: '.campo textarea::placeholder{font-size:27px!important}' }); await seguir(p); // o Android aumenta a letra, e a altura da caixa continua a de duas linhas da letra normal
+  const caixa = () => p.evaluate(() => { const c = [...document.querySelectorAll('#pagina textarea')].find((x) => x.offsetHeight); return [c.scrollHeight, c.clientHeight]; });
+  await chega(p, 'O que vocês gostariam'); await p.waitForTimeout(300); let [tem, cabe] = await caixa(); assert.ok(tem <= cabe + 1, `metas: ${tem} em ${cabe}`);
+  await escreve(p, 'f.0.objetivos', 'Ler mais.'); await seguir(p); await chega(p, 'Alguma preocupação'); await escolhe(p, 'f.0.preocupacao', 'Sim'); await p.waitForTimeout(400); [tem, cabe] = await caixa(); assert.ok(tem <= cabe + 1, `preocupação: ${tem} em ${cabe}`);
+});
 teste('nome sem sobrenome e data que não existe', async ({ abrir }) => {
   const p = await abrir(); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor'); await seguir(p); assert.deepEqual(await p.erro(), ['Escreva nome e sobrenome.']);
   await escreve(p, 'f.0.nome', 'Heitor Furtado'); assert.deepEqual(await p.erro(), [], 'o aviso some assim que fica certo'); await seguir(p); await chega(p, 'Quando Heitor nasceu?');

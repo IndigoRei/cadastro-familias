@@ -1132,13 +1132,15 @@ function depois(k) {
   if ((/\.nome$/.test(k) || k === 'respNome') && !atual().fim) pintarGente();
 }
 const cresceSozinha = window.CSS && CSS.supports && CSS.supports('field-sizing', 'content');
-function ajusta(t) { if (cresceSozinha || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; if (t.value) t.style.height = t.scrollHeight + 2 + 'px'; }
+function ajusta(t) { if (cresceSozinha || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; if (t.value || t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; } // vazia, só cresce se o exemplo não couber (a letra grande do aparelho)
+// O teclado do celular começa toda palavra com maiúscula: "Maria De Souza E Silva" fica "Maria de Souza e Silva". Fora dos nomes, o E pode ser de um bloco ou de uma turma.
+const miudas = (v, nome) => v.replace(nome ? / (?:D[aeo]|D[ao]s|E)(?= )/g : / (?:D[aeo]|D[ao]s)(?= )/g, (m) => m.toLowerCase());
 const refazPagadores = () => { const q = $('.quem', pagina); if (q) q.outerHTML = pagadores(); };
 function digitou(inp) {
   ajusta(inp);
   const k = inp.dataset.k, u = ultimo(k), mascara = MASCARAS[inp.dataset.mascara]; let v = inp.value;
   if (mascara) { const fim = inp.selectionStart === v.length, novoValor = mascara(v); if (novoValor !== v) { inp.value = v = novoValor; if (fim && inp.setSelectionRange) inp.setSelectionRange(v.length, v.length); } }
-  poe(k, v);
+  poe(k, inp.getAttribute('autocapitalize') === 'words' ? miudas(v, /nome$/i.test(u)) : v);
   if (u === 'data') {
     const p = v.split('/'), f = pega(k.slice(0, 3)), ok = v.length === 10; f.nascDia = ok ? p[0] : ''; f.nascMes = ok ? p[1] : ''; f.nascAno = ok ? p[2] : ''; salvar();
     const s = sugere(f); $$('.anos .pil', pagina).forEach((b) => b.classList.toggle('sug', b.dataset.v === s));
@@ -1160,7 +1162,7 @@ function dicas(k, v) {
 function revela() {
   $$('[data-se]', pagina).forEach((e) => {
     const mostra = e.dataset.vs.split('|').includes(String(pega(e.dataset.se))); if (mostra === !e.hidden) return;
-    const h0 = folha.offsetHeight; e.hidden = !mostra; if (mostra) cresce(e, h0);
+    const h0 = folha.offsetHeight; e.hidden = !mostra; if (mostra) { $$('textarea', e).forEach(ajusta); cresce(e, h0); }
   });
   botaoDaPergunta();
 }

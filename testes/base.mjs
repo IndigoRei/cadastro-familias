@@ -46,7 +46,7 @@ export async function preparar(motor = 'chromium') {
     const livre = { 'access-control-allow-origin': '*' };
     await contexto.route('**/*', async (rota) => {
       const q = rota.request(), u = q.url();
-      if (antigo && u === casa) return rota.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/clamp\(/g, 'naoexiste(') }); // o clamp() é de 2020
+      if (antigo && u === casa) return rota.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/clamp\(/g, 'naoexiste(').replace('field-sizing:content;', '') }); // o clamp() é de 2020, e o campo que cresce sozinho, de 2024
       if (u.startsWith(casa) || /^(data|blob):/.test(u)) return rota.continue();
       if (u.startsWith('https://script.google.com/')) {
         if (q.method() !== 'POST') { p.avisos.push(decodeURIComponent(u.split('?')[1] || '')); return rota.fulfill({ json: { ok: true }, headers: livre }); }

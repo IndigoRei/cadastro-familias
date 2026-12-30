@@ -97,7 +97,7 @@ async function escreve(k, v) {
   await olha(k.replace(/^f\.\d\./, ''), k);
   if (TOCA_TECLAS && /^\d+$/.test(v) && qual === 'iphone') await nasTeclas(v); else await ap.escreve(String(v));
   await pausa(350);
-  const le = () => js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim();
+  const le = () => js(`document.querySelector(${JSON.stringify(sel)}).value`), igual = /^[\d.\-() ]+$/.test(v) ? (x) => String(x).replace(/\D/g, '') : (x) => so(x).replace(/["']/g, '').trim().toLowerCase();
   let ficou = await le(); for (let i = 0; i < 40 && igual(ficou) !== igual(v); i++) { await pausa(250); ficou = await le(); } // o aparelho lento ainda pode estar escrevendo
   if (/mail/i.test(k)) { await pausa(500); await olha(k.replace(/^f\.\d\./, '') + '-escrito'); }
   if (igual(ficou) !== igual(v)) defeito(`escrevi "${v}" em ${k} e ficou "${ficou}"`);
