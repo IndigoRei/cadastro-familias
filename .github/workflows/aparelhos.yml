@@ -83,6 +83,9 @@ jobs:
         timeout-minutes: 45
         run: node testes/aparelhos/roteiro.mjs iphone saida "${{ matrix.a.familia }}"
       - if: always()
+        # se a página fechou ou recarregou sozinha, o motivo fica aqui
+        run: sleep 5; mkdir -p saida/quedas; cp ~/Library/Logs/DiagnosticReports/*.ips saida/quedas/ 2> /dev/null || true; ls saida/quedas
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.a.nome }}
