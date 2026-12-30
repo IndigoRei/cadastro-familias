@@ -45,6 +45,7 @@ export async function preparar(motor = 'chromium') {
     const livre = { 'access-control-allow-origin': '*' };
     await contexto.route('**/*', async (rota) => {
       const q = rota.request(), u = q.url();
+      if (antigo && u === casa) return rota.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/clamp\(/g, 'naoexiste(') }); // o clamp() é de 2020
       if (u.startsWith(casa) || /^(data|blob):/.test(u)) return rota.continue();
       if (u.startsWith('https://script.google.com/')) {
         if (q.method() !== 'POST') { p.avisos.push(decodeURIComponent(u.split('?')[1] || '')); return rota.fulfill({ json: { ok: true }, headers: livre }); }
@@ -60,12 +61,17 @@ export async function preparar(motor = 'chromium') {
     if (antigo) await contexto.addInitScript(() => {
       addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '*{text-wrap:wrap!important}'; document.head.append(e); }); // o texto equilibrado é de 2023
       delete window.ResizeObserver; delete Element.prototype.animate; delete HTMLElement.prototype.inert; delete Array.prototype.at; delete String.prototype.replaceAll; delete Object.hasOwn; delete window.structuredClone;
+      // antes de 2021, o espaço entre os itens de uma linha (gap com flex) não existia: o navegador lia a medida e não a usava
+      const le = window.getComputedStyle.bind(window), medida = (e) => { const s = le(e); if (!/flex/.test(s.display)) return null; e.style.gap = ''; const m = [s.columnGap, s.rowGap]; e.style.gap = '0px'; return m; };
+      window.getComputedStyle = (e, q) => { const s = le(e, q), m = q ? null : medida(e); return m ? new Proxy(s, { get: (o, k) => (k === 'columnGap' ? m[0] : k === 'rowGap' ? m[1] : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) }) : s; };
+      new MutationObserver(() => document.querySelectorAll('body *').forEach(medida)).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      const alto = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight').get; Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get() { return this.style.rowGap === '9px' ? 0 : alto.call(this); } });
       Object.defineProperty(window, 'visualViewport', { value: undefined }); CSS.supports = () => false; const antes = window.matchMedia; window.matchMedia = (q) => { const m = antes.call(window, q); return { matches: m.matches, media: q, addListener: (f) => m.addEventListener('change', f) }; };
     });
+    // como no iPhone: o teclado cobre a página, que passa a rolar mais (a altura dele), e a janela não muda de tamanho
     if (teclado) await contexto.addInitScript(() => {
-      const v = new EventTarget(); Object.assign(v, { height: innerHeight, offsetTop: 0, scale: 1 }); Object.defineProperty(v, 'pageTop', { get: () => v.offsetTop + window.pageYOffset }); Object.defineProperty(window, 'visualViewport', { value: v }); window.rolou = [];
-      ['scrollTo', 'scrollBy'].forEach((n) => { const f = window[n].bind(window); window[n] = (...a) => { window.rolou.push([n, ...a]); f(...a); }; });
-      window.sobra = (h, offsetTop) => { Object.assign(v, { height: h, offsetTop: offsetTop || 0 }); window.rolou = []; v.dispatchEvent(new Event('resize')); };
+      const v = new EventTarget(); Object.assign(v, { height: innerHeight, scale: 1 }); ['offsetTop', 'pageTop'].forEach((k) => Object.defineProperty(v, k, { get: () => window.pageYOffset })); Object.defineProperty(window, 'visualViewport', { value: v });
+      window.sobra = (h, rolou) => { v.height = h; document.documentElement.style.paddingBottom = Math.max(0, innerHeight - h) + 'px'; if (rolou !== undefined) scrollTo(0, rolou); v.dispatchEvent(new Event('resize')); };
     });
     if (relogio) await p.clock.install();
     await p.goto(casa);

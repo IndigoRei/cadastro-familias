@@ -17,9 +17,9 @@ diz('ligando o aparelho'); const ap = await aparelhos[qual]();
 const grava = () => fs.writeFileSync(path.join(saida, 'resultado.json'), JSON.stringify({ aparelho: process.env.APARELHO || qual, familia: titulo, defeitos, notas, passos }, null, 1));
 const foto = async (n) => { const f = `${String(++nf).padStart(2, '0')}-${n.replace(/[^\w.-]/g, '')}.${qual === 'android' ? 'png' : 'jpg'}`; await ap.foto(path.join(saida, f)); return f; };
 
-/* ---------- medir ---------- */
-const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left-v.offsetLeft,y:r.top-v.offsetTop,w:r.width,h:r.height}}
-  var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
+/* ---------- medir: no referencial do toque (clientX e clientY), que no iPhone já acompanha a rolagem com o teclado aberto ---------- */
+const MEDE = (sel) => `(function(){var v=window.visualViewport||{offsetTop:0,offsetLeft:0,height:innerHeight,width:innerWidth,scale:1};function c(s){var l=[].slice.call(document.querySelectorAll(s)).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!l[0])return null;var r=l[0].getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}}
+  var a=document.activeElement;return{e:${sel ? `c(${JSON.stringify(sel)})` : 'null'},foco:a&&document.getElementById('pagina').contains(a)&&a.matches('input,textarea')?(a.dataset.k||a.id||a.tagName):'',campo:c('#pagina :focus'),ambar:c('#pagina .ambar'),capa:c('#capa'),pq:c('#pagina .pq'),alto:v.height,larg:v.width,topo:v.offsetTop,zoom:v.scale,ih:innerHeight,iw:innerWidth,sw:document.scrollingElement.scrollWidth,sy:Math.round(window.pageYOffset),pt:v.pageTop,q2:window.__ap.quadros,dpr:devicePixelRatio,erros:window.__ap.erros.slice(),q:(history.state||{}).pergunta||'',classes:document.getElementById('capa').className}})()`;
 const mede = (sel) => js(MEDE(sel));
 let ox = 0, oy = 0, aberta = 0; // onde a página começa na tela do aparelho, e a altura dela com a barra do navegador à vista
 
@@ -55,9 +55,14 @@ async function toca(sel) {
 }
 const chega = async (id, ms = 9000) => { const ate = Date.now() + ms; while (Date.now() < ate) { if ((await js('(history.state||{}).pergunta||""')) === id) { onde = id; await pausa(900); return; } await pausa(120); } const m = await mede(); defeito(`não chegou em ${id}, ficou em ${m.q}; foto ${await foto('parou')}; ${await js(`[].map.call(document.querySelectorAll('#pagina .erro .msg'),function(e){return e.innerText}).join(' | ')`)}`); throw new Error('parou em ' + m.q); };
 
+// Espera a tela assentar: três medidas iguais, com quadros novos entre elas (as máquinas dos aparelhos são lentas).
+async function assenta() {
+  let era = '', iguais = 0, q = -1;
+  for (let i = 0; i < 40 && iguais < 3; i++) { const m = await mede(), agora = [m.alto, m.ih, m.sy, m.capa, m.pq, m.ambar, m.campo, m.foco].map((x) => JSON.stringify(x)).join(); if (m.q2 === q) { await pausa(150); continue; } iguais = agora === era ? iguais + 1 : 0; era = agora; q = m.q2; await pausa(150); }
+}
 // O que uma pessoa vê neste momento: a foto, o teclado e as medidas.
 async function olha(nome, campo) {
-  const m = await mede(), f = await foto(`${onde}${nome ? '-' + nome : ''}`), tec = await ap.teclado().catch(() => null);
+  await assenta(); const m = await mede(), f = await foto(`${onde}${nome ? '-' + nome : ''}`), tec = await ap.teclado().catch(() => null);
   passos.push({ q: onde, nome, foto: f, teclado: tec, ...m });
   if (m.sw > m.iw + 1) defeito(`a página ficou mais larga que a tela (${m.sw} em ${m.iw})`);
   if (Math.abs(m.zoom - 1) > 0.02) defeito(`a tela deu zoom (${m.zoom})`);

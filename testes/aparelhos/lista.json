@@ -1,7 +1,7 @@
 [
   { "nome": "iphone-se-ios-18", "ios": "18.5", "modelo": "iPhone SE (3rd generation)", "maquina": "macos-15", "familia": "um filho", "teclas": "1" },
-  { "nome": "iphone-16-ios-18", "ios": "18.6", "modelo": "iPhone 16", "maquina": "macos-15-intel", "familia": "outra pessoa", "teclas": "1" },
-  { "nome": "iphone-17-ios-26", "ios": "26.5", "modelo": "iPhone 17", "maquina": "macos-26-intel", "familia": "um filho", "teclas": "1" },
+  { "nome": "iphone-16-ios-18", "ios": "18.6", "modelo": "iPhone 16", "maquina": "macos-15", "familia": "outra pessoa", "teclas": "1" },
+  { "nome": "iphone-17-ios-26", "ios": "26.5", "modelo": "iPhone 17", "maquina": "macos-26", "familia": "um filho", "teclas": "1" },
   { "nome": "iphone-17e-ios-26", "ios": "26.5", "modelo": "iPhone 17e", "maquina": "macos-26", "familia": "dois filhos" },
   { "nome": "iphone-18-pro-ios-27", "ios": "27.2", "modelo": "iPhone 18 Pro", "maquina": "xcode-27", "xcode": "27.2", "familia": "um filho", "teclas": "1" },
   { "nome": "android-14-360", "android": "34", "tela": "720x1600", "densidade": "320", "familia": "um filho" },

@@ -76,7 +76,7 @@ jobs:
           npm install --global --no-fund --no-audit appium@4 > saida/appium-instala.log 2>&1 || { tail -30 saida/appium-instala.log; exit 1; }
           appium driver install xcuitest >> saida/appium-instala.log 2>&1 || { tail -30 saida/appium-instala.log; exit 1; }
           # o robô da Apple já compilado poupa de 6 a 15 minutos por iPhone
-          if appium driver run xcuitest download-wda-sim --outdir="$PWD/robo" >> saida/appium-instala.log 2>&1 && [ -d robo/WebDriverAgentRunner-Runner.app ]; then echo "WDA=$PWD/robo/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"; else tail -5 saida/appium-instala.log; echo "::notice::robô da Apple compilado na hora"; fi
+          if appium driver run xcuitest download-wda-sim --platform=ios --outdir="$PWD/robo" >> saida/appium-instala.log 2>&1 && [ -d robo/WebDriverAgentRunner-Runner.app ]; then echo "WDA=$PWD/robo/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"; else tail -5 saida/appium-instala.log; echo "::notice::robô da Apple compilado na hora"; fi
           nohup appium --log-timestamp --log saida/appium.log --keep-alive-timeout 2400 > /dev/null 2>&1 &
           for i in $(seq 1 60); do curl -s http://127.0.0.1:4723/status > /dev/null && break; sleep 1; done
       - name: Preencher o cadastro

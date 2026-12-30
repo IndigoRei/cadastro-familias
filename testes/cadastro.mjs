@@ -34,6 +34,25 @@ teste('num navegador de 2020, do começo ao fim, com a altura certa da tela', as
   await t.noCelular(p, DOIS); await t.envia(p); await t.fim(p); assert.equal(p.envios.length, 1); await p.setViewportSize({ width: 375, height: 620 }); await p.waitForTimeout(100); assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--tela')), '620px');
 });
 
+// O vão entre dois vizinhos: elementos ou o texto solto ao lado deles.
+const VAO = ([a, b]) => { const lado = (s) => { const [q, solto] = s.split('|'), e = document.querySelector(q); if (!solto) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNode([...e.childNodes].find((n) => n.nodeType === 3 && n.data.trim())); return g.getBoundingClientRect(); }; return Math.round(lado(b).left - lado(a).right); };
+teste('num navegador de 2019, os vizinhos de linha não grudam e a espiral do fim aparece', async ({ abrir }) => {
+  const mede = async (antigo) => {
+    const p = await abrir({ antigo, tamanho: { width: 360, height: 640 } }), v = {}, olha = async (nome, ...par) => { v[nome] = await p.evaluate(VAO, par); };
+    await p.waitForTimeout(300); await olha('cerca de 10', '.fn small', '.fn b'); await olha('10 minutos', '.fn b', '.fn .un');
+    await p.toca('#pagina .bola[data-v="1"]'); await chega(p, 'Como se chama'); await olha('Continuar e a seta', '#pagina .ambar|texto', '#pagina .ambar svg'); await olha('a seta e o Voltar', '#pagina [data-volta] svg', '#pagina [data-volta]|texto');
+    await t.criancaNoCelular(p, UM.filhos[0], 0, 'cpf'); await p.waitForTimeout(300); await olha('10 anos', '.fn b', '.fn .un');
+    await escreve(p, 'f.0.cpf', HEITOR.cpf); await seguir(p); await chega(p, 'Onde Heitor estuda?'); await escreve(p, 'f.0.escola', 'Escola Modelo'); await seguir(p); await chega(p, 'Em que ano'); await olha('Manhã e Tarde', '.tur .pil:nth-of-type(1)', '.tur .pil:nth-of-type(2)');
+    await escolhe(p, 'f.0.serie', '5º ano (Fundamental)'); await escolhe(p, 'f.0.turno', 'Manhã'); await chega(p, 'O que vocês gostariam'); v['ícone no meio'] = await p.evaluate(() => { const b = document.querySelector('.metas button').getBoundingClientRect(), i = document.querySelector('.metas i').getBoundingClientRect(); return Math.round(i.left + i.width / 2 - b.left - b.width / 2); });
+    await escreve(p, 'f.0.objetivos', HEITOR.objetivos); await seguir(p); await chega(p, 'Alguma preocupação'); await olha('cadeado e texto', '.nota i', '.nota p'); await escolhe(p, 'f.0.preocupacao', 'Não'); await chega(p, 'Heitor já teve'); await olha('Não e Sim', '.ops .pil:nth-of-type(1)', '.ops .pil:nth-of-type(2)');
+    await escolhe(p, 'f.0.diagnostico', 'Não'); await chega(p, 'Apresenta'); await escolhe(p, 'f.0.historico', 'Não'); await chega(p, 'Heitor tem laudos'); await seguir(p); await t.familiaNoCelular(p, UM); await p.waitForTimeout(300);
+    await olha('HF e Heitor', '.familia i', '.familia span'); await olha('certo e declaração', '.aceite>i', '.aceite>span'); await t.envia(p); await t.fim(p); await p.waitForTimeout(1200);
+    v.espiral = await p.evaluate(() => Math.round(document.querySelector('#espiral').getBoundingClientRect().width)); assert.deepEqual(p.erros, []); return v;
+  };
+  const hoje = await mede(false), antes = await mede(true); assert.ok(antes.espiral >= 180, `a espiral do fim ficou com ${antes.espiral}`); delete hoje.espiral; delete antes.espiral;
+  for (const [k, n] of Object.entries(hoje)) assert.ok(Math.abs(antes[k] - n) <= 1, `${k}: ${antes[k]} no lugar de ${n}`);
+});
+
 /* ---------- um caminho curto até cada pergunta ---------- */
 const HEITOR = UM.filhos[0], { chega, seguir, escreve, escolhe, marca } = t;
 const comecar = async (p, n = 1) => { await p.toca(`#pagina .bola[data-v="${n}"]`); await chega(p, p.cel ? 'Como se chama a criança?' : 'Quem vem?'); };
@@ -406,7 +425,7 @@ teste('com o teclado do iPhone aberto, o campo e o Continuar ficam na parte que 
   for (const [width, height, sobra] of [[390, 664, 374], [375, 553, 293], [430, 745, 437]]) {
     const p = await abrir({ teclado: true, movimento: true, tamanho: { width, height } }); await comecar(p); await p.evaluate((h) => { scrollTo(0, 0); window.sobra(h, 250); }, sobra);
     const r = await p.evaluate(NA_TELA); assert.equal(r.rolou[0], 'scrollTo'); assert.ok(r.campo[0] > 60 && r.botao <= sobra + 1, `${width}x${height}: ${JSON.stringify(r)}`);
-    const abaixo = await cor(p, width / 2, sobra + 30); assert.equal(abaixo, '255,255,255', `${width}x${height}: a folha branca continua por trás da barra do teclado; está ${abaixo}`);
+    const abaixo = await cor(p, 8, sobra + 30); assert.equal(abaixo, '255,255,255', `${width}x${height}: a folha branca continua por trás da barra do teclado; está ${abaixo}`);
     await p.evaluate((h) => window.sobra(h), height); await p.waitForTimeout(60); assert.equal(await p.evaluate(() => document.querySelector('#casa').offsetHeight), height);
   }
   const p = await abrir({ teclado: true }); await comecar(p); await p.evaluate(() => { visualViewport.scale = 2; window.sobra(332, 100); }); assert.equal(await p.evaluate(() => document.querySelector('#casa').style.getPropertyValue('--alt')), '', 'zoom com dois dedos não é teclado');

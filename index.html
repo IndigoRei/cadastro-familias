@@ -93,7 +93,7 @@ svg{flex:none;display:block}
 .rostos{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 10px}
 .rostos i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);font-size:18px;font-style:normal;font-weight:600}
 .familia{margin-top:10px}
-.familia>div{display:flex;align-items:center;gap:14px;min-height:62px}
+.familia>div{display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 0}
 .familia>div+div{border-top:1px solid rgba(255,255,255,.14)}
 .familia i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);font-style:normal;font-weight:600}
 .familia span{flex:1;min-width:0;line-height:1.3}
@@ -168,7 +168,8 @@ svg{flex:none;display:block}
 .gente span{display:none}
 .voa{position:fixed;left:0;top:0;z-index:5;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:var(--azul);font-size:19px;font-weight:600;pointer-events:none}
 .pagina{position:relative}
-.pq:focus{outline:0}
+.pq:focus,.sem-vao button:focus{outline:0}
+.sem-vao .fn.vazio::before{margin-right:11px}
 .pq{font:500 27px/1.18 Lora,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
 .pq.comprida{font-size:25px;text-wrap:wrap}
 .gente[hidden]+.pagina .pq::before{content:'';float:right;width:92px;height:27px}
@@ -253,9 +254,9 @@ svg{flex:none;display:block}
 .sete .bola{width:100%;max-width:46px;height:42px;justify-self:center;font-size:17px}
 @supports(aspect-ratio:1){.sete .bola{height:auto;aspect-ratio:1}}
 .metas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
-.metas button{display:grid;justify-items:center;gap:7px;font-size:15px;font-weight:600;line-height:1.25;transition:transform .14s var(--sai)}
+.metas button{display:grid;justify-items:center;font-size:15px;font-weight:600;line-height:1.25;transition:transform .14s var(--sai)}
 .metas button:active{transform:scale(.96)}
-.metas i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--claro);transition:background-color .18s,color .18s}
+.metas i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 7px;border-radius:50%;background:var(--claro);transition:background-color .18s,color .18s}
 .metas [aria-checked=true] i{background:var(--azul);color:#fff;animation:pula .34s var(--sai)}
 @keyframes pula{0%{transform:scale(.88)}55%{transform:scale(1.07)}}
 .erro.metas i{background:#fff;box-shadow:inset 0 0 0 1.5px #d9929b}
@@ -267,9 +268,9 @@ svg{flex:none;display:block}
 .casas button[aria-current=true]{box-shadow:inset 0 0 0 2px var(--azul),0 0 0 3px rgba(26,83,132,.16)}
 .tabuleiro{min-height:246px;margin-top:12px}
 .quem{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center}
-.quem button{display:grid;justify-items:center;gap:8px;min-width:84px;font-weight:600;transition:transform .14s var(--sai)}
+.quem button{display:grid;justify-items:center;min-width:84px;font-weight:600;transition:transform .14s var(--sai)}
 .quem button:active{transform:scale(.96)}
-.quem i{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:var(--claro);font-size:23px;font-style:normal;transition:background-color .18s,color .18s}
+.quem i{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 8px;border-radius:50%;background:var(--claro);font-size:23px;font-style:normal;transition:background-color .18s,color .18s}
 .quem [aria-checked=true] i{background:var(--azul);color:#fff}
 .quem .msg{flex-basis:100%;margin-top:0;text-align:center}
 .erro.quem i{background:#fff;box-shadow:inset 0 0 0 1.5px #d9929b}
@@ -326,6 +327,7 @@ svg{flex:none;display:block}
 .acabou .folha{position:absolute;left:0;right:0;bottom:0;visibility:hidden;pointer-events:none}
 .acabou .espiral{position:relative;top:auto;right:auto;flex:none;width:var(--lado);height:var(--lado);margin:0 0 clamp(20px,var(--tela) - 640px,78px);--arco:360deg;--de:0deg}
 .miolo-certo svg{width:28%;height:28%}
+@supports not (width:clamp(1px,2px,3px)){.acabou{--lado:230px!important}.acabou .espiral{margin-bottom:28px}.pc .folha{padding:28px 48px}}
 @media(max-height:700px){.fim .rostos{gap:8px;margin-top:18px}.fim .rostos i{width:44px;height:44px;font-size:15px}}
 .rodando img{animation:gira 90s linear infinite}
 
@@ -462,7 +464,7 @@ const larga = matchMedia('(min-width:1024px)'), calmo = matchMedia('(prefers-red
 let PC = larga.matches; // o computador tem páginas com vários campos; o telefone, uma pergunta por vez
 
 const SAI = 'cubic-bezier(.23,1,.32,1)', GAVETA = 'cubic-bezier(.32,.72,0,1)', MEIO = 'cubic-bezier(.77,0,.175,1)';
-const anima = (e, quadros, opcoes) => (calmo.matches || !e || !e.animate ? null : e.animate(quadros, opcoes));
+const anima = (e, quadros, opcoes) => { try { return calmo.matches || !e || !e.animate ? null : e.animate(quadros, opcoes); } catch (x) { return null; } }; // um movimento que o navegador recusa não segura a página
 const surge = (y) => [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }];
 
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -986,9 +988,13 @@ let passos = 0, chegou = 0;
 const vv = window.visualViewport; let sobra = 0, cheia = 0, largura = 0; // a altura que o teclado aberto deixa (0: fechado) e a da tela sem ele
 function mostraCampo() {
   const a = document.activeElement; if (!sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
-  const c = a.getBoundingClientRect(), b = $('.ambar', pagina), f = b && !b.hidden ? b.getBoundingClientRect().bottom + 12 : 0, rolada = vv ? vv.pageTop - vv.offsetTop : window.pageYOffset;
-  const y = (f && f - c.top + 34 <= sobra ? f : c.bottom + 68) + rolada - sobra, nome = ficha.getBoundingClientRect();
-  scrollTo(0, Math.max(0, y > nome.top + rolada && y < nome.bottom + rolada ? capa.offsetHeight : y)); // ou a capa inteira, ou nada dela: nunca o nome cortado ao meio
+  const c = a.getBoundingClientRect(), b = $('.ambar', pagina), f = b && !b.hidden ? b.getBoundingClientRect().bottom + 12 : 0;
+  let y = (f && f - c.top + 34 <= sobra ? f : c.bottom + 68) - sobra; // o que vai ao alto da tela, medido de onde ela está
+  // nenhum texto fica cortado ao meio no alto: some a linha inteira
+  const foge = (r, ate) => { const beira = (r.bottom - r.top) * 0.18; if (r.top < y - beira && r.bottom > y + beira && ate < c.top - 3) y = ate; }; // a beira da linha é branca
+  foge(ficha.getBoundingClientRect(), capa.getBoundingClientRect().bottom); foge(gente.getBoundingClientRect(), gente.getBoundingClientRect().bottom);
+  $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => foge(r, r.bottom)); });
+  scrollTo(0, Math.max(0, y + window.pageYOffset));
 }
 function teclado() {
   if (PC || (vv && vv.scale > 1.05)) return; // zoom com dois dedos não é teclado
@@ -1130,7 +1136,7 @@ const fica = () => { clearTimeout(espera); espera = 0; }, jaVai = (ms) => { fica
 // Num toque duplo, o segundo toque cairia numa resposta da pergunta (ou da grade da data) que acabou de chegar.
 const cedo = () => Date.now() - chegou < 350;
 const vibra = () => { if (navigator.vibrate) navigator.vibrate(8); };
-pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); });
+pagina.addEventListener('focusin', () => { if (ficha.firstChild) pintarFicha(); if (sobra) setTimeout(mostraCampo, 60); }); // de um campo a outro, o teclado não avisa
 pagina.addEventListener('input', (e) => { if (e.target.dataset.k) digitou(e.target); });
 pagina.addEventListener('submit', (e) => { e.preventDefault(); if (!cedo()) seguir(); });
 pagina.addEventListener('change', (e) => { if (e.target.dataset.arq) { receber(+e.target.dataset.arq, e.target.files); e.target.value = ''; } });
@@ -1394,9 +1400,25 @@ function acabar(nome) {
   Array.from(f.children).forEach((e, i) => anima(e, surge(14), { duration: 420, delay: 760 + i * 80, easing: SAI, fill: 'backwards' }));
 }
 
+// Navegador de antes de 2021 não conhece o espaço entre os itens de uma linha (gap com flex): a página o põe em margem.
+function vaos() {
+  $$('*', casa).forEach((e) => {
+    const s = getComputedStyle(e), x = parseFloat(s.columnGap) || 0, y = parseFloat(s.rowGap) || 0; if (!/flex/.test(s.display) || !(x || y)) return;
+    const itens = Array.from(e.childNodes).filter((n) => (n.nodeType === 3 ? n.data.trim() : n.nodeType === 1 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).position !== 'absolute'));
+    itens.forEach((n, i) => {
+      if (n.nodeType === 3) return;
+      const solto = itens[i + 1] && itens[i + 1].nodeType === 3; // o texto solto não tem margem: quem tem é o vizinho
+      if (s.flexWrap === 'nowrap') { n.style.marginLeft = i ? x + 'px' : ''; n.style.marginRight = solto ? x + 'px' : ''; }
+      else { const meio = s.justifyContent === 'center'; n.style.marginLeft = meio ? x / 2 + 'px' : ''; n.style.marginRight = (meio ? x / 2 : itens[i + 1] ? x : 0) + 'px'; n.style.marginBottom = y + 'px'; }
+    });
+  });
+}
+
 /* ---------- começo ---------- */
 // Onde não há "dvh" (iPhone até 2022), 100vh passa por baixo da barra do navegador: a altura vem daqui.
 if (!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) { const altura = () => document.documentElement.style.setProperty('--tela', innerHeight + 'px'); altura(); addEventListener('resize', altura); }
+{ const d = document.createElement('div'); d.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px'; d.innerHTML = '<i></i><i></i>'; document.body.append(d);
+  if (d.offsetHeight < 9) { casa.classList.add('sem-vao'); new MutationObserver(vaos).observe(casa, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } d.remove(); }
 pagina.innerHTML = ''; restaurar(); montar(); history.scrollRestoration = 'manual'; document.documentElement.classList.toggle('pc', PC); ir(0, 1, 'mesma');
 if (!calmo.matches) { espiral.style.transition = 'none'; espiral.style.setProperty('--luz', 0); espiral.getBoundingClientRect(); espiral.style.transition = `--luz 1.5s ${SAI} .1s`; espiral.style.setProperty('--luz', 1); setTimeout(() => { espiral.style.transition = ''; }, 1700); }
 if (!PC) anima(folha, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 520, delay: 120, easing: GAVETA, fill: 'backwards' });
@@ -1406,8 +1428,8 @@ const mudouTamanho = () => {
   vez = 0; L.forEach((q, i) => { if (q.g === ate) vez = i; }); pagina.innerHTML = ficha.innerHTML = ''; antes = {}; ir(Math.max(0, L.findIndex((q) => q.g === g)), 1, 'mesma');
 };
 if (larga.addEventListener) larga.addEventListener('change', mudouTamanho); else larga.addListener(mudouTamanho);
-if (window.ResizeObserver) { const r = new ResizeObserver(cabe); r.observe(capa); r.observe(folha); }
-teclado(); (vv || window).addEventListener('resize', teclado);
+if (window.ResizeObserver) { const r = new ResizeObserver(() => requestAnimationFrame(() => { cabe(); mostraCampo(); })); r.observe(capa); r.observe(folha); }
+teclado(); addEventListener('resize', teclado); if (vv) vv.addEventListener('resize', teclado); // no Android, um avisa antes do outro
 // Acorda o servidor enquanto a família preenche, para o envio ser rápido.
 fetch(URL_SERVIDOR, { credentials: 'omit' }).catch(() => {});
 })();
