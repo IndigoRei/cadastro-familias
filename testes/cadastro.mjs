@@ -484,6 +484,13 @@ teste('com o teclado aberto, quem arrasta a página não é puxado de volta ao c
   await p.locator('[data-k="finEmail"]').focus(); await p.waitForTimeout(300); const r = await p.evaluate(NA_TELA); assert.ok(r.campo[0] >= 0 && r.botao <= 437, 'num campo novo, a página volta a mostrar o campo e o Continuar: ' + JSON.stringify(r));
   await arrasta(0); await p.evaluate(() => window.sobra(659)); await p.evaluate(() => window.sobra(436)); await p.waitForTimeout(250); const s = await p.evaluate(NA_TELA); assert.ok(s.campo[0] >= 0 && s.botao <= 437, 'o teclado fechou e abriu: a página mostra o campo: ' + JSON.stringify(s));
 });
+teste('no iPhone, a primeira pergunta cabe inteira com o teclado: se o Safari rolar a página ao abri-lo, ela volta ao alto', async ({ abrir }) => {
+  // no iPhone 16 com iOS 18, a página abria 139 px rolada: sem a linha do nome na capa e com o ícone cortado (30/12/2026)
+  const p = await abrir({ teclado: true, tamanho: { width: 393, height: 659 } }), y = () => p.evaluate(() => Math.round(pageYOffset)), rola = (v) => p.evaluate((x) => { document.documentElement.style.paddingBottom = '400px'; scrollTo(0, x); }, v); // no iPhone, dá para rolar mesmo quando tudo cabe
+  await comecar(p); await p.locator('[data-k="f.0.nome"]').focus(); await p.evaluate(() => window.sobra(436)); await p.waitForTimeout(200); await rola(139); assert.equal(await y(), 139, 'o teste precisa conseguir rolar');
+  await p.waitForTimeout(400); assert.equal(await y(), 0, 'ficou rolada'); assert.ok(await p.evaluate(() => document.querySelector('.ft').getBoundingClientRect().top) > 0, 'a linha do nome aparece inteira');
+  await p.waitForTimeout(1600); await p.evaluate(() => { dispatchEvent(new Event('touchmove')); scrollTo(0, 60); }); await p.waitForTimeout(400); assert.equal(await y(), 60, 'quando é a pessoa que rola, fica onde ela deixou');
+});
 teste('com o teclado do iPhone aberto numa pergunta comprida, vai até o campo', async ({ abrir }) => {
   const p = await abrir({ teclado: true, tamanho: { width: 390, height: 664 }, rascunho: RASCUNHO({ aprendizes: semCpf() }) }); await seguir(p); await t.saudeNoCelular(p, HEITOR, 0); await chega(p, 'E os seus documentos?'); await escreve(p, 'respCpf', UM.resp.cpf); await escreve(p, 'respRg', UM.resp.rg); await seguir(p); await chega(p, 'Quem cuida');
   await escolhe(p, 'finQuem', 'Outra pessoa'); await p.locator('[data-k="finEmail"]').focus(); await p.evaluate(() => window.sobra(374, 0)); await p.waitForTimeout(200); const r = await p.evaluate(NA_TELA); assert.ok(r.rolou > 100 && r.campo[0] > 60 && r.botao <= 375, JSON.stringify(r));

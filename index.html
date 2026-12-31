@@ -1019,20 +1019,20 @@ let passos = 0, chegou = 0;
 // onde se veem o campo e o Continuar ou, se não couberem juntos, o campo e a linha depois dele.
 const vv = window.visualViewport; let sobra = 0, cheia = 0, largura = 0, rolada = 0; // a altura que o teclado aberto deixa (0: fechado) e a da tela sem ele
 const topo = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // o lugar na página, sem contar o movimento de quem ainda está chegando
-function mostraCampo(calma) { // calma: a página só se mexe se precisar
+function mostraCampo(calma) { // calma: a página só se mexe se precisar; logo que o teclado abre, o que cabe inteiro fica no alto
   const a = document.activeElement; if (dela || !sobra || !pagina.contains(a) || !a.matches('input,textarea,select')) return;
   const c = topo(a), b = $('.ambar', pagina), f = b && !b.hidden ? topo(b) + b.offsetHeight + 12 : 0, quer = (f && f - c + 34 <= sobra ? f : c + a.offsetHeight + 68) - sobra;
   const textos = [[topo(ficha), ficha.offsetHeight, capa.offsetHeight], [topo(gente), gente.offsetHeight + 4, topo(gente) + gente.offsetHeight + 4]]; // 4: o anel passa da bolinha
   $$('.pq,.ap,.rot', pagina).forEach((e) => { const g = document.createRange(), t = topo(e) - e.getBoundingClientRect().top; g.selectNodeContents(e); Array.from(g.getClientRects()).forEach((r) => textos.push([r.top + t, r.height, r.bottom + t])); });
   // nenhum texto fica cortado ao meio no alto: some a linha inteira, com o rabinho do "p" e do "g" (a beira de cima dela é branca)
   const livre = (y) => textos.reduce((n, [t, alto, ate]) => (t < n - alto * 0.18 && t + alto > n + alto * 0.04 && ate < c - 3 ? ate : n), y);
-  const esta = window.pageYOffset, serve = calma && esta >= quer - 10 && esta < c - 7 && livre(esta) === esta;
+  const esta = window.pageYOffset, serve = calma && (quer > 0 || Date.now() - abriu > 1500) && esta >= quer - 10 && esta < c - 7 && livre(esta) === esta;
   rolada = serve ? Math.round(esta) : Math.max(0, Math.round(livre(quer))); if (!serve) scrollTo(0, rolada);
   // no iPhone de 2025 em diante, a página continua por trás do relógio: o que subiu fica coberto, com a cor do que está no alto
   casa.classList.toggle('coberta', rolada > 0); casa.style.setProperty('--rolada', rolada + 'px'); casa.style.setProperty('--tampa', rolada > capa.offsetHeight + 14 ? '#fff' : 'var(--azul)');
 }
 // Logo depois do teclado, o navegador ainda rola a página por conta própria: quando ele para, confere se o campo e o Continuar continuam à vista.
-let mexeu = 0, parou = 0, dela = false;
+let mexeu = 0, abriu = 0, parou = 0, dela = false;
 addEventListener('scroll', () => {
   if (Math.abs(window.pageYOffset - rolada) < 4) return;
   casa.classList.remove('coberta'); clearTimeout(parou); if (sobra && Date.now() - mexeu < 1500) parou = setTimeout(() => mostraCampo(true), 120);
@@ -1043,7 +1043,7 @@ function teclado() {
   if (PC || (vv && vv.scale > 1.05)) return; // zoom com dois dedos não é teclado
   const alto = document.documentElement.clientHeight, h = vv ? Math.min(vv.height, alto) : alto;
   if (innerWidth !== largura) { largura = innerWidth; cheia = 0; }
-  const fechado = !sobra; cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; if (fechado) dela = false; casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta'); mexeu = Date.now();
+  const fechado = !sobra; cheia = Math.max(cheia, alto); sobra = h < cheia - 120 ? h : 0; if (fechado) { dela = false; abriu = Date.now(); } casa.classList.toggle('teclado', !!sobra); if (!sobra) casa.classList.remove('coberta'); mexeu = Date.now();
   if (sobra) casa.style.setProperty('--alt', sobra + 'px'); else casa.style.removeProperty('--alt');
   cabe(); mostraCampo();
 }
