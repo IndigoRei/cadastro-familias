@@ -92,6 +92,8 @@ export function servir(porta = 8080) {
 
 function olho() {
   window.__t = []; var u = '';
+  window.__conta = function (quer, f, c, sobra, calma, esta, serve) { var q = function (x) { return document.querySelector(x); }, y = function (e) { var n = 0; for (; e; e = e.offsetParent) n += e.offsetTop; return n; }, tam = function (x) { return q(x) ? getComputedStyle(q(x)).fontSize : '-'; }, b = q('#pagina .ambar');
+    window.__t.push(Math.round(performance.now()) + ' CONTA quer ' + Math.round(quer) + ' f ' + Math.round(f) + ' c ' + Math.round(c) + ' sobra ' + sobra.toFixed(1) + (calma ? ' calma' : '') + ' esta ' + Math.round(esta) + (serve ? ' serve' : '') + ' | capa ' + q('#capa').offsetHeight + ' [' + q('#capa').className + '] ficha ' + q('#ficha').offsetHeight + ' em ' + y(q('#ficha')) + ' gente ' + y(q('#gente')) + ' folha ' + q('#folha').offsetHeight + ' em ' + y(q('#folha')) + ' pagina ' + q('#pagina').offsetHeight + ' em ' + y(q('#pagina')) + ' ambar ' + (b ? y(b) + '+' + b.offsetHeight : '-') + ' casa ' + q('#casa').offsetHeight + ' min ' + getComputedStyle(q('#casa')).minHeight + ' [' + q('#casa').className + '] ft ' + tam('.ft') + ' fn ' + tam('.fn')); };
   function f(k) { var v = window.visualViewport, c = document.querySelector('#casa'), x = 'sy ' + Math.round(window.pageYOffset) + ' vv ' + Math.round(v.height) + ' em ' + Math.round(v.offsetTop) + ' jan ' + innerHeight + ' doc ' + document.documentElement.scrollHeight + (c && c.classList.contains('teclado') ? ' T' : ''); if (k || x !== u) { u = x; window.__t.push(Math.round(performance.now()) + ' ' + (k || '.') + ' | ' + x); } }
   setInterval(function () { f(); }, 16); addEventListener('scroll', function () { f('scroll'); }, { passive: true }); addEventListener('resize', function () { f('janela'); });
   visualViewport.addEventListener('resize', function () { f('vv-resize'); }); visualViewport.addEventListener('scroll', function () { f('vv-scroll'); });
@@ -100,13 +102,10 @@ function olho() {
 }
 export function variante(t) {
   let h = pagina(); const troca = (de, para) => { if (h.split(de).length !== 2) throw new Error('não achei uma vez: ' + de); h = h.replace(de, () => para); };
-  if (t === 'v2') {
-    troca('let mexeu = 0, abriu = 0, parou = 0, dela = false;', 'let mexeu = 0, novo = false, parou = 0, dela = false;');
-    troca('(quer > 0 || Date.now() - abriu > 1500)', '(quer > 0 || !novo)');
-    troca('if (fechado) { dela = false; abriu = Date.now(); }', 'if (fechado) { dela = false; novo = true; }');
-    troca('if (sobra && Date.now() - mexeu < 1500) parou', 'if (sobra && (novo || Date.now() - mexeu < 1500)) parou');
-    troca("addEventListener('touchmove', () => { dela = true; }, { passive: true });", "addEventListener('touchmove', () => { dela = true; }, { passive: true }); ['touchstart', 'input'].forEach((t) => addEventListener(t, () => { novo = false; }, { passive: true }));");
-  }
+  // a conta de cada chamada, com as medidas da hora
+  troca("rolada = serve ? Math.round(esta)", "__conta(quer, f, c, sobra, calma, esta, serve); rolada = serve ? Math.round(esta)");
+  if (t === 'v4') troca('.linha .ft,.linha .fn,.linha .fn small{transition:none}', '.teclado .ft,.teclado .fs,.teclado .fn,.teclado .fn small,.teclado .ff{transition:none}');
+  if (t === 'v5') troca('  cabe(); mostraCampo();\n}', '  cabe(); requestAnimationFrame(() => { cabe(); mostraCampo(); });\n}');
   return h.replace('<script>', () => `<script>(${olho})()</script><script>`);
 }
 export const estado = { v: '' };

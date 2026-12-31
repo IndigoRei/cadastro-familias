@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { iphone, imitado, pausa } from './aparelhos.mjs';
 import { servir, estado } from './servidor.mjs';
 const [, , qual, saida] = process.argv, s = await servir(8080), ap = await ({ iphone, imitado }[qual])(), R = [], placar = []; const diz = (x) => { console.log(x); R.push(x); };
-const ordem = /-[cd]$/.test(process.env.APARELHO || '') ? ['v2', 'v1', 'v2', 'v1', 'v2'] : ['v1', 'v2', 'v1', 'v2', 'v1'];
+const ordem = { a: ['v1', 'v4', 'v5', 'v1', 'v5'], b: ['v5', 'v1', 'v4', 'v5', 'v1'], c: ['v4', 'v5', 'v1', 'v4', 'v5'] }[(process.env.APARELHO || 'a').slice(-1)] || ['v1', 'v4', 'v5'];
 for (let i = 0; i < ordem.length; i++) {
   const t = ordem[i]; try {
     if (i) { await s.js('localStorage.clear();0').catch(() => {}); }
