@@ -170,7 +170,7 @@ teste('nome sem sobrenome e data que não existe', async ({ abrir }) => {
   assert.deepEqual(await p.erro(), ['Esse mês não tem esse dia.']); await p.toca('#pagina [data-d="nascDia"][data-v="30"]'); await chega(p, 'Onde Heitor nasceu?');
 });
 teste('"Outro" abre os anos que quase ninguém usa, e a data no futuro não passa', async ({ abrir }) => {
-  const p = await abrir(), ano = new Date().getFullYear(); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?');
+  const ano = new Date().getFullYear(), p = await abrir({ relogio: new Date(ano, 5, 15, 12) }); await comecar(p); await escreve(p, 'f.0.nome', 'Heitor Furtado'); await seguir(p); await chega(p, 'Quando Heitor nasceu?'); // em junho: no dia 31/12, a data de baixo não seria no futuro
   await t.nasceu(p, ['31', '12']); await p.waitForTimeout(150);
   assert.equal(await p.locator(`#pagina [data-d="nascAno"][data-v="${ano - 25}"]`).count(), 0); await p.toca('[data-anos]'); p.chegou = Date.now();
   await p.toca(`#pagina [data-d="nascAno"][data-v="${ano}"]`); assert.deepEqual(await p.erro(), ['Confira a data.']); p.chegou = Date.now();

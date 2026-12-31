@@ -31,7 +31,7 @@ export async function preparar(motor = 'chromium') {
   const casa = `http://127.0.0.1:${servidor.address().port}/`;
   const navegador = await playwright[motor].launch(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : {}); // NAVEGADOR=<caminho>: outra versão do Chrome
 
-  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora; movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham; teclado: um teclado de iPhone de mentira (sobra(altura) na página)
+  // tela: 'celular' ou 'computador'; responde: função que responde ao envio ('cai' derruba a conexão); rascunho: o que já está guardado no aparelho; cepLento: promessa que segura o ViaCEP; relogio: deixa o teste adiantar a hora (uma data: o dia em que a página abre); movimento: com as animações; antigo: sem os recursos que os navegadores de 2020 não tinham; teclado: um teclado de iPhone de mentira (sobra(altura) na página)
   async function abrir({ tela = 'celular', responde, rascunho, tamanho, semJs, cepFora, cepLento, relogio, movimento, antigo, teclado } = {}) {
     const cel = tela === 'celular';
     const contexto = await navegador.newContext({
@@ -74,7 +74,7 @@ export async function preparar(motor = 'chromium') {
       const v = new EventTarget(); Object.assign(v, { height: innerHeight, scale: 1 }); ['offsetTop', 'pageTop'].forEach((k) => Object.defineProperty(v, k, { get: () => window.pageYOffset })); Object.defineProperty(window, 'visualViewport', { value: v });
       window.sobra = (h, rolou) => { v.height = h; document.documentElement.style.paddingBottom = Math.max(0, innerHeight - h) + 'px'; if (rolou !== undefined) scrollTo(0, rolou); v.dispatchEvent(new Event('resize')); };
     });
-    if (relogio) await p.clock.install();
+    if (relogio) await p.clock.install(relogio === true ? {} : { time: relogio });
     await p.goto(casa);
     await p.waitForTimeout(250);
     p.titulo = () => p.locator('#pagina .pq').innerText();
